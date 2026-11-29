@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -43,9 +43,11 @@ class ScheduledUpgradeService:
                     error text,
                     created_at timestamptz NOT NULL DEFAULT now(),
                     updated_at timestamptz NOT NULL DEFAULT now(),
-                    dispatched_at timestamptz
+                    dispatched_at timestamptz,
+                    dispatch_lease_until timestamptz
                 )
             """)
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS dispatch_lease_until timestamptz")
             conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_due ON scheduled_upgrades(status, scheduled_at)")
 
     def create(self, payload: dict[str, Any], actor: str) -> dict[str, Any]:
@@ -114,28 +116,29 @@ class ScheduledUpgradeService:
         with psycopg.connect(self.database_url, row_factory=dict_row) as conn:
             row = conn.execute(
                 """SELECT id::text, payload, created_by FROM scheduled_upgrades
-                   WHERE status='SCHEDULED' AND scheduled_at <= %s
+                   WHERE (status='SCHEDULED' AND scheduled_at <= %s)
+                      OR (status='DISPATCHING' AND dispatch_lease_until < %s)
                    ORDER BY scheduled_at FOR UPDATE SKIP LOCKED LIMIT 1""",
-                (now,),
+                (now, now),
             ).fetchone()
             if not row:
                 conn.commit()
                 return False
-            conn.execute("UPDATE scheduled_upgrades SET status='DISPATCHING', updated_at=now() WHERE id=%s", (row["id"],))
+            conn.execute("UPDATE scheduled_upgrades SET status='DISPATCHING', dispatch_lease_until=%s, updated_at=now() WHERE id=%s", (now + timedelta(minutes=5), row["id"]))
             conn.commit()
         try:
             result = self.workflow_service.start(row["payload"], row["created_by"])
             with psycopg.connect(self.database_url, autocommit=True) as conn:
                 conn.execute(
                     """UPDATE scheduled_upgrades SET status='DISPATCHED', workflow_thread_id=%s,
-                       dispatched_at=now(), updated_at=now(), error=NULL
+                       dispatched_at=now(), dispatch_lease_until=NULL, updated_at=now(), error=NULL
                        WHERE id=%s AND status='DISPATCHING'""",
                     (result["thread_id"], row["id"]),
                 )
         except Exception as exc:
             with psycopg.connect(self.database_url, autocommit=True) as conn:
                 conn.execute(
-                    """UPDATE scheduled_upgrades SET status='FAILED', error=%s, updated_at=now()
+                    """UPDATE scheduled_upgrades SET status='FAILED', error=%s, dispatch_lease_until=NULL, updated_at=now()
                        WHERE id=%s AND status='DISPATCHING'""",
                     (str(exc)[:4000], row["id"]),
                 )
