@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
-
 
 SAFE_AZURE_NAME = re.compile(r'^[A-Za-z0-9_.()-]{1,90}$')
 VERSION = re.compile(r'^\d+\.\d+(?:\.\d+)?$')
@@ -38,6 +38,20 @@ class StartWorkflowRequest(BaseModel):
     def validate_max_surge(cls, value: str) -> str:
         if not MAX_SURGE.fullmatch(value):
             raise ValueError('max_surge must be a positive integer or percentage.')
+        return value
+
+
+class ScheduleUpgradeRequest(StartWorkflowRequest):
+    scheduled_at: datetime
+    timezone_name: str = Field(default='UTC', min_length=1, max_length=100)
+
+    @field_validator('scheduled_at')
+    @classmethod
+    def validate_scheduled_at(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError('scheduled_at must include a timezone offset.')
+        if value.astimezone(timezone.utc) <= datetime.now(timezone.utc):
+            raise ValueError('scheduled_at must be in the future.')
         return value
 
 
