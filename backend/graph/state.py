@@ -5,6 +5,7 @@ class AKSUpgradeState(TypedDict, total=False):
     cluster: dict[str, Any]
     validation: dict[str, Any]
     ai_advisor: dict[str, Any]
+    supervisor: dict[str, Any]
     approval: dict[str, Any]
     upgrade: dict[str, Any]
     reports: dict[str, Any]
