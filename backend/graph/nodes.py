@@ -8,12 +8,14 @@ from agents.upgrade import UpgradeAgent
 from agents.reporting import ReportingAgent
 from agents.notification import NotificationAgent
 from agents.ai_advisor import AIAdvisor
+from agents.supervisor import SupervisorAgent
 from graph.approval import approval_plan_hash
 from graph.state import AKSUpgradeState
 from tools.logger import logger
 
 _discovery, _validation, _upgrade = DiscoveryAgent(), ValidationAgent(), UpgradeAgent()
 _reporting, _notification, _ai_advisor = ReportingAgent(), NotificationAgent(), AIAdvisor()
+_supervisor = SupervisorAgent()
 
 
 def _safe(name: str, fn, state: AKSUpgradeState) -> dict[str, Any]:
@@ -36,10 +38,20 @@ def ai_advisor_node(state):
         logger.info('Azure OpenAI advisor status: %s', result.get('status'))
         return {'ai_advisor': result}
     except Exception as exc:
-        # Model output is advisory. Deterministic validation and the approval
-        # gate remain authoritative even when the model is unavailable.
         logger.exception('AI advisor failed; continuing without AI advice')
         return {'ai_advisor': {'enabled': True, 'status': 'UNAVAILABLE', 'summary': 'Azure OpenAI analysis failed. Continue using deterministic validation only.', 'error': str(exc)[:1000], 'risks': [], 'recommendations': [], 'questions': [], 'advisory_only': True}}
+
+
+def supervisor_node(state):
+    try:
+        result = _supervisor.assess(dict(state))
+        logger.info('Supervisor decision: %s', result.get('decision'))
+        return {'supervisor': result}
+    except Exception as exc:
+        # Fail closed for the supervisor decision; deterministic gates still run
+        # and a model outage must never trigger an upgrade.
+        logger.exception('Supervisor failed; stopping workflow')
+        return {'supervisor': {'enabled': True, 'status': 'UNAVAILABLE', 'decision': 'STOP', 'rationale': 'Supervisor analysis unavailable; workflow stopped safely.', 'error': str(exc)[:1000], 'advisory_only': True}}
 
 
 def pre_report_node(state):
@@ -70,6 +82,7 @@ def approval_node(state):
         'validation_status': state.get('validation', {}).get('status'),
         'warnings': state.get('validation', {}).get('warnings', []),
         'ai_advisor': state.get('ai_advisor', {}),
+        'supervisor': state.get('supervisor', {}),
         'plan_hash': plan_hash,
     })
     approved = bool(response.get('approved', False))
