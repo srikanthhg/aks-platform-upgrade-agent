@@ -99,3 +99,17 @@ Follow [docs/azure-container-apps.md](docs/azure-container-apps.md). Production 
 ## Production status
 
 This repository is a deployment-ready candidate, not proof that your Azure environment is production validated. Complete [docs/production-validation.md](docs/production-validation.md) against a disposable AKS cluster before enabling real upgrades.
+
+
+## Schedule an AKS upgrade
+
+The dashboard supports one-time scheduled upgrades. Select the cluster, target Kubernetes version, and a future local date/time. The browser sends the corresponding UTC timestamp plus its IANA timezone (for example, `Asia/Kolkata`). PostgreSQL is the durable source of truth, so schedules survive API/worker restarts.
+
+The dedicated worker checks for due schedules and enqueues them through the same existing workflow queue. The regular discovery, deterministic validation, Azure OpenAI advisor/supervisor, approval, upgrade, and reporting stages are reused; scheduling does not bypass safety gates. A scheduled real upgrade still pauses for authenticated operator approval when the workflow reaches its approval gate. Dry run remains enabled by default.
+
+Scheduled-upgrade API:
+- `POST /api/v1/scheduled-upgrades` — create a one-time schedule.
+- `GET /api/v1/scheduled-upgrades` — list schedules.
+- `DELETE /api/v1/scheduled-upgrades/{id}` — cancel a schedule that has not started dispatching.
+
+Keep the worker Container App running with at least one replica. It is responsible for dispatching due schedules; if the worker is stopped at the scheduled time, the schedule remains in PostgreSQL and is picked up when the worker resumes. Monitor schedule statuses (`SCHEDULED`, `DISPATCHING`, `DISPATCHED`, `CANCELLED`, `FAILED`) and the linked workflow status. This first version supports one-time schedules, not recurring cron expressions.
