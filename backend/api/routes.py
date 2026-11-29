@@ -63,7 +63,7 @@ def list_scheduled_upgrades(limit: int = Query(default=100, ge=1, le=200), actor
 @router.delete('/scheduled-upgrades/{schedule_id}')
 def cancel_scheduled_upgrade(schedule_id: str, actor: str = Depends(require_api_key)):
     try:
-        return schedule_service.cancel(schedule_id, actor)
+        return schedule_service.cancel(schedule_id)
     except ScheduledUpgradeNotFoundError as exc:
         raise HTTPException(404, 'Scheduled upgrade not found.') from exc
     except ScheduledUpgradeConflictError as exc:
