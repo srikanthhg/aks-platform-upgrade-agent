@@ -1,15 +1,13 @@
 import { InteractionRequiredAuthError } from '@azure/msal-browser';
 import { msalInstance, apiScope } from './auth';
-import type { AuditEvent, StartPayload, WorkflowResponse } from './types';
+import type { AuditEvent, SchedulePayload, ScheduledUpgrade, StartPayload, WorkflowResponse } from './types';
 
-// Empty by default: the browser calls the same-origin Nginx reverse proxy.
 const configuredBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 const base = configuredBase.replace(/\/$/, '');
 
 async function token(): Promise<string> {
   const account = msalInstance.getActiveAccount() ?? msalInstance.getAllAccounts()[0];
   if (!account) throw new Error('No signed-in Entra account found. Sign out and sign in again.');
-
   try {
     const result = await msalInstance.acquireTokenSilent({ account, scopes: [apiScope] });
     return result.accessToken;
@@ -26,11 +24,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const accessToken = await token();
   const response = await fetch(`${base}${path}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-      ...init.headers,
-    },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}`, ...init.headers },
   });
   if (!response.ok) {
     const body = await response.text();
@@ -40,15 +34,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  start: (payload: StartPayload) => request<WorkflowResponse>('/api/v1/workflows', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  }),
+  start: (payload: StartPayload) => request<WorkflowResponse>('/api/v1/workflows', { method: 'POST', body: JSON.stringify(payload) }),
+  schedule: (payload: SchedulePayload) => request<ScheduledUpgrade>('/api/v1/scheduled-upgrades', { method: 'POST', body: JSON.stringify(payload) }),
+  scheduled: () => request<{ items: ScheduledUpgrade[] }>('/api/v1/scheduled-upgrades'),
+  cancelSchedule: (id: string) => request<ScheduledUpgrade>(`/api/v1/scheduled-upgrades/${id}`, { method: 'DELETE' }),
   get: (id: string) => request<WorkflowResponse>(`/api/v1/workflows/${id}`),
-  decide: (id: string, approved: boolean, comment: string) =>
-    request<WorkflowResponse>(`/api/v1/workflows/${id}/${approved ? 'approve' : 'reject'}`, {
-      method: 'POST',
-      body: JSON.stringify({ comment }),
-    }),
+  decide: (id: string, approved: boolean, comment: string) => request<WorkflowResponse>(`/api/v1/workflows/${id}/${approved ? 'approve' : 'reject'}`, { method: 'POST', body: JSON.stringify({ comment }) }),
   audit: (limit = 50) => request<{ items: AuditEvent[] }>(`/api/v1/audit?limit=${limit}`),
 };
