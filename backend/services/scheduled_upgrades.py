@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg
 from psycopg.rows import dict_row
@@ -56,6 +57,10 @@ class ScheduledUpgradeService:
             raise ValueError("scheduled_at must be in the future.")
         schedule_id = str(uuid4())
         timezone_name = payload.get("timezone_name") or "UTC"
+        try:
+            ZoneInfo(timezone_name)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("timezone_name must be a valid IANA timezone, such as Asia/Kolkata.") from exc
         workflow_payload = {k: v for k, v in payload.items() if k not in {"scheduled_at", "timezone_name"}}
         with psycopg.connect(self.database_url) as conn:
             conn.execute(
