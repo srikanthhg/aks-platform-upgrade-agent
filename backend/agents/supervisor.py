@@ -61,7 +61,7 @@ class SupervisorAgent:
             }
 
         from openai import AzureOpenAI
-        from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+        from azure_auth import azure_openai_auth_kwargs
 
         client_args: dict[str, Any] = {
             "azure_endpoint": settings.azure_openai_endpoint,
@@ -69,12 +69,7 @@ class SupervisorAgent:
             "timeout": 30.0,
             "max_retries": 1,
         }
-        if settings.azure_openai_api_key:
-            client_args["api_key"] = settings.azure_openai_api_key
-        else:
-            client_args["azure_ad_token_provider"] = get_bearer_token_provider(
-                DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"
-            )
+        client_args.update(azure_openai_auth_kwargs(settings))
 
         context = {
             "request": state.get("request_text", ""),
