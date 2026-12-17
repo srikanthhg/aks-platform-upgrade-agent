@@ -1,11 +1,12 @@
 from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import psycopg
+from database import connect_db
 from config import get_settings
 class ClusterLockConflict(RuntimeError): pass
 class ClusterLockStore:
     def __init__(self,database_url: str|None=None): self.database_url=database_url or get_settings().database_url; self._init()
-    def _connect(self): return psycopg.connect(self.database_url, autocommit=True)
+    def _connect(self): return connect_db(self.database_url, autocommit=True)
     def _init(self):
         with self._connect() as c:c.execute("""CREATE TABLE IF NOT EXISTS cluster_locks(cluster_key text PRIMARY KEY, thread_id text UNIQUE NOT NULL, acquired_at timestamptz NOT NULL, expires_at timestamptz NOT NULL)""")
     def acquire(self,cluster_key,thread_id):
