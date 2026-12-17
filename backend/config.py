@@ -59,13 +59,31 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def configure_database(self):
+        # Empty values from .env are treated as unset.
+        if not self.database_url:
+            self.database_url = None
+
         identity_parts = {
             "POSTGRES_HOST": self.postgres_host,
             "POSTGRES_DB": self.postgres_db,
             "POSTGRES_USER": self.postgres_user,
         }
         supplied = [name for name, value in identity_parts.items() if value]
-        if supplied and len(supplied) != len(identity_parts):
+
+        if self.postgres_auth_mode == "managed_identity":
+            if self.database_url:
+                raise ValueError(
+                    "DATABASE_URL cannot be used with POSTGRES_AUTH_MODE=managed_identity; "
+                    "configure POSTGRES_HOST, POSTGRES_DB and POSTGRES_USER"
+                )
+            if len(supplied) != len(identity_parts):
+                missing = [name for name, value in identity_parts.items() if not value]
+                raise ValueError(
+                    "POSTGRES_AUTH_MODE=managed_identity requires "
+                    + ", ".join(missing or identity_parts.keys())
+                )
+            self.database_url = None
+        elif supplied and len(supplied) != len(identity_parts):
             missing = [name for name, value in identity_parts.items() if not value]
             raise ValueError(f"PostgreSQL configuration is incomplete; missing: {', '.join(missing)}")
 
@@ -85,16 +103,9 @@ class Settings(BaseSettings):
                     f"postgresql://{user}:{password}@{self.postgres_host}:"
                     f"{self.postgres_port}/{database}?sslmode={sslmode}"
                 )
-            else:
-                # Do not put an access token or a synthetic password in a URL.
-                self.database_url = None
-        elif not self.database_url:
+
+        elif not self.database_url and self.postgres_auth_mode == "password":
             if self.app_environment == "production":
-                if self.postgres_auth_mode == "managed_identity":
-                    raise ValueError(
-                        "Production Managed Identity authentication requires POSTGRES_HOST, "
-                        "POSTGRES_DB and POSTGRES_USER"
-                    )
                 raise ValueError(
                     "Production requires POSTGRES_HOST, POSTGRES_DB, POSTGRES_USER and "
                     "POSTGRES_PASSWORD, or a legacy DATABASE_URL"
@@ -109,7 +120,9 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires AUTH_MODE=entra_id")
             if not self.entra_tenant_id or not self.entra_audience:
                 raise ValueError("ENTRA_TENANT_ID and ENTRA_AUDIENCE are required")
-            if not self.postgres_host and not self.database_url:
+            if self.postgres_auth_mode == "managed_identity" and not self.postgres_host:
+                raise ValueError("Production Managed Identity requires POSTGRES_HOST, POSTGRES_DB and POSTGRES_USER")
+            if self.postgres_auth_mode == "password" and not self.postgres_host and not self.database_url:
                 raise ValueError("Production requires PostgreSQL connection settings")
         return self
 
