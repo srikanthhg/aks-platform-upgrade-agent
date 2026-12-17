@@ -26,7 +26,7 @@ class JobQueue:
         with connect_db(self.database_url,autocommit=True) as c:c.execute("UPDATE workflow_jobs SET status='completed',lease_until=NULL,updated_at=now() WHERE id=%s",(job_id,))
     def fail(self,job_id:int,error:str,retry:bool=False):
         status='queued' if retry else 'failed'
-        with psycopg.connect(self.database_url,autocommit=True) as c:c.execute("UPDATE workflow_jobs SET status=%s,error=%s,lease_until=NULL,updated_at=now() WHERE id=%s",(status,error[:4000],job_id))
+        with connect_db(self.database_url,autocommit=True) as c:c.execute("UPDATE workflow_jobs SET status=%s,error=%s,lease_until=NULL,updated_at=now() WHERE id=%s",(status,error[:4000],job_id))
     def latest(self,thread_id:str)->dict[str,Any]|None:
-        with psycopg.connect(self.database_url,row_factory=dict_row) as c:
+        with connect_db(self.database_url,row_factory=dict_row) as c:
             row=c.execute("SELECT * FROM workflow_jobs WHERE thread_id=%s ORDER BY created_at DESC LIMIT 1",(thread_id,)).fetchone(); return dict(row) if row else None
