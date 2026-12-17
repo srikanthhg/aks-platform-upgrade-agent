@@ -2,14 +2,14 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
-import psycopg
+from database import connect_db
 from psycopg.rows import dict_row
 from config import get_settings
 
 class JobQueue:
     def __init__(self): self.database_url=get_settings().database_url; self._init()
     def _init(self):
-        with psycopg.connect(self.database_url,autocommit=True) as c:
+        with connect_db(self.database_url,autocommit=True) as c:
             c.execute("""CREATE TABLE IF NOT EXISTS workflow_jobs(id bigserial PRIMARY KEY, thread_id text NOT NULL, job_type text NOT NULL,payload jsonb NOT NULL, status text NOT NULL DEFAULT 'queued', attempts int NOT NULL DEFAULT 0,lease_until timestamptz, error text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())""")
             c.execute("CREATE INDEX IF NOT EXISTS ix_workflow_jobs_claim ON workflow_jobs(status,lease_until,created_at)")
             c.execute("CREATE INDEX IF NOT EXISTS ix_workflow_jobs_thread ON workflow_jobs(thread_id,created_at DESC)")
