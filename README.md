@@ -58,8 +58,9 @@ AZURE_OPENAI_DEPLOYMENT=<chat-deployment-name>
 AZURE_OPENAI_API_VERSION=2024-10-21
 ```
 
-4. Prefer managed identity in Azure. Grant the user-assigned identity attached to the API and worker the **Cognitive Services OpenAI User** role on the Azure OpenAI resource. The code uses `DefaultAzureCredential` when `AZURE_OPENAI_API_KEY` is not set.
-5. For local development only, you may set `AZURE_OPENAI_API_KEY` to a key stored in your local untracked `.env`. Never commit keys or place them in frontend `VITE_*` variables.
+4. Select `AZURE_OPENAI_AUTH_MODE=managed_identity` and grant the API/worker identity **Cognitive Services OpenAI User** on the Azure OpenAI resource. System-assigned identity works when `AZURE_MANAGED_IDENTITY_CLIENT_ID` is unset; set it to the user-assigned identity client ID when using UAMI.
+5. For key-based authentication, select `AZURE_OPENAI_AUTH_MODE=api_key` and set `AZURE_OPENAI_API_KEY`. The default `auto` mode uses a supplied key, otherwise Managed Identity. Never commit keys or put them in frontend `VITE_*` variables.
+6. PostgreSQL independently supports `POSTGRES_AUTH_MODE=managed_identity` or `POSTGRES_AUTH_MODE=password`. For Managed Identity, configure `POSTGRES_HOST`, `POSTGRES_DB`, and the Entra database principal in `POSTGRES_USER`; enable Entra authentication on Flexible Server, create/grant that principal, and omit both `POSTGRES_PASSWORD` and `DATABASE_URL`. For password mode, set `POSTGRES_PASSWORD` or retain the legacy password-based `DATABASE_URL`.
 6. Restart/redeploy the backend and worker with the new configuration. AI analysis runs after deterministic pre-upgrade validation; inspect the workflow report for `ai_advisor.status` (`COMPLETED`, `DISABLED`, or `UNAVAILABLE`).
 
 When the endpoint or deployment is not configured, the advisor reports `DISABLED`; it does not pretend an LLM call occurred. Set `AI_ADVISOR_ENABLED=false` to disable the advisor intentionally.
