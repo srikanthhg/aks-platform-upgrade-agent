@@ -86,6 +86,7 @@ def test_managed_identity_postgres_does_not_require_password():
         auth_mode="entra_id",
         entra_tenant_id="tenant-id",
         entra_audience="api://api-client-id",
+        database_url="",
         postgres_auth_mode="managed_identity",
         postgres_host="my-postgres.postgres.database.azure.com",
         postgres_db="aks_upgrade_agent",
