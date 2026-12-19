@@ -58,7 +58,7 @@ def test_partial_postgres_configuration_fails_fast():
             entra_audience="api://api-client-id",
             postgres_host="my-postgres.postgres.database.azure.com",
             postgres_db="aks_upgrade_agent",
-            postgres_user="agent",
+            # Missing POSTGRES_USER makes this a genuinely partial configuration.
         )
 
 
@@ -70,6 +70,8 @@ def test_production_requires_database_configuration():
             auth_mode="entra_id",
             entra_tenant_id="tenant-id",
             entra_audience="api://api-client-id",
+            # Override any DATABASE_URL injected by the CI job environment.
+            database_url="",
         )
 
 
