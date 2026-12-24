@@ -143,8 +143,8 @@ class WorkflowService:
             "thread_id": thread_id,
             "status": status,
             "paused": paused,
-            "next_nodes": list(snapshot.next),
-            "interrupt": interrupts,
+            "next_nodes": [] if status in {"INTERRUPTED", "FAILED"} else list(snapshot.next),
+            "interrupt": [] if status in {"INTERRUPTED", "FAILED"} else interrupts,
             "state": state,
         }
 
