@@ -110,40 +110,28 @@ class JobQueue:
             )
             return result.rowcount == 1
 
-    def complete(self, job_id: int, lease_token: str | None = None):
+    def complete(self, job_id: int, lease_token: str):
         with connect_db(self.database_url, autocommit=True) as c:
-            if lease_token is None:
-                result = c.execute(
-                    "UPDATE workflow_jobs SET status='completed',lease_until=NULL,lease_token=NULL,updated_at=now() "
-                    "WHERE id=%s AND status='running'",
-                    (job_id,),
-                )
-            else:
-                result = c.execute(
-                    "UPDATE workflow_jobs SET status='completed',lease_until=NULL,lease_token=NULL,updated_at=now() "
-                    "WHERE id=%s AND status='running' AND lease_token=%s",
-                    (job_id, lease_token),
-                )
+            result = c.execute(
+                "UPDATE workflow_jobs SET status='completed',lease_until=NULL,lease_token=NULL,updated_at=now() "
+                "WHERE id=%s AND status='running' AND lease_token=%s",
+                (job_id, lease_token),
+            )
             if result.rowcount != 1:
                 raise LeaseLostError(f"Worker no longer owns job {job_id}; completion was not recorded.")
 
     def fail(self, job_id: int, error: str, retry: bool = False, lease_token: str | None = None):
         # Retries are intentionally opt-in and must only be used for operations
         # proven safe to replay. The AKS worker currently always passes False.
+        if not lease_token:
+            raise LeaseLostError("A current worker fencing token is required to fail a job.")
         status = "queued" if retry else "failed"
         with connect_db(self.database_url, autocommit=True) as c:
-            if lease_token is None:
-                result = c.execute(
-                    "UPDATE workflow_jobs SET status=%s,error=%s,lease_until=NULL,lease_token=NULL,updated_at=now() "
-                    "WHERE id=%s AND status='running'",
-                    (status, error[:4000], job_id),
-                )
-            else:
-                result = c.execute(
-                    "UPDATE workflow_jobs SET status=%s,error=%s,lease_until=NULL,lease_token=NULL,updated_at=now() "
-                    "WHERE id=%s AND status='running' AND lease_token=%s",
-                    (status, error[:4000], job_id, lease_token),
-                )
+            result = c.execute(
+                "UPDATE workflow_jobs SET status=%s,error=%s,lease_until=NULL,lease_token=NULL,updated_at=now() "
+                "WHERE id=%s AND status='running' AND lease_token=%s",
+                (status, error[:4000], job_id, lease_token),
+            )
             if result.rowcount != 1:
                 raise LeaseLostError(f"Worker no longer owns job {job_id}; failure state was not overwritten.")
 
