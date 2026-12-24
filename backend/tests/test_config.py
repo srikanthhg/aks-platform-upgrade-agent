@@ -58,7 +58,7 @@ def test_partial_postgres_configuration_fails_fast():
             entra_audience="api://api-client-id",
             postgres_host="my-postgres.postgres.database.azure.com",
             postgres_db="aks_upgrade_agent",
-            postgres_user="agent",
+            # Missing POSTGRES_USER makes this a genuinely partial configuration.
         )
 
 
@@ -70,6 +70,8 @@ def test_production_requires_database_configuration():
             auth_mode="entra_id",
             entra_tenant_id="tenant-id",
             entra_audience="api://api-client-id",
+            # Override any DATABASE_URL injected by the CI job environment.
+            database_url="",
         )
 
 
@@ -77,3 +79,33 @@ def test_local_development_keeps_local_postgres_default():
     settings = Settings(_env_file=None)
 
     assert settings.database_url == "postgresql://postgres:postgres@localhost:5432/aks_upgrade_agent"
+
+
+def test_managed_identity_postgres_does_not_require_password():
+    settings = Settings(
+        _env_file=None,
+        app_environment="production",
+        auth_mode="entra_id",
+        entra_tenant_id="tenant-id",
+        entra_audience="api://api-client-id",
+        database_url="",
+        postgres_auth_mode="managed_identity",
+        postgres_host="my-postgres.postgres.database.azure.com",
+        postgres_db="aks_upgrade_agent",
+        postgres_user="aks-agent-mi",
+    )
+    assert settings.database_url is None
+
+
+def test_password_mode_requires_password():
+    with pytest.raises(ValidationError, match="POSTGRES_PASSWORD is required"):
+        Settings(
+            _env_file=None,
+            app_environment="production",
+            auth_mode="entra_id",
+            entra_tenant_id="tenant-id",
+            entra_audience="api://api-client-id",
+            postgres_host="my-postgres.postgres.database.azure.com",
+            postgres_db="aks_upgrade_agent",
+            postgres_user="agent",
+        )

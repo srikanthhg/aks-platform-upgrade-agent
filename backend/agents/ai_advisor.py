@@ -55,7 +55,7 @@ class AIAdvisor:
             return {"enabled": False, "status": "DISABLED", "summary": "Configure Azure OpenAI to enable AI-assisted analysis.", "risks": [], "recommendations": [], "questions": [], "advisory_only": True}
 
         from openai import AzureOpenAI
-        from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+        from azure_auth import azure_openai_auth_kwargs
 
         kwargs: dict[str, Any] = {
             "azure_endpoint": settings.azure_openai_endpoint,
@@ -63,12 +63,7 @@ class AIAdvisor:
             "timeout": 45.0,
             "max_retries": 2,
         }
-        if settings.azure_openai_api_key:
-            kwargs["api_key"] = settings.azure_openai_api_key
-        else:
-            kwargs["azure_ad_token_provider"] = get_bearer_token_provider(
-                DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"
-            )
+        kwargs.update(azure_openai_auth_kwargs(settings))
         client = AzureOpenAI(**kwargs)
         cluster = state.get("cluster") or {}
         upgrade = state.get("upgrade") or {}
