@@ -100,7 +100,7 @@ Provision Azure infrastructure with your Terraform implementation. This applicat
 - [Architecture overview](docs/architecture.md) — core components and safety model.
 - [Harness engineering](docs/harness-engineering.md) — deterministic policy tests, scenario evaluations, fault injection, recovery, and release evidence.
 - [Production validation gates](docs/production-validation.md) — staged release criteria.
-- [Safe worker recovery ADR](docs/adr/0003-safe-worker-recovery.md) — why expired in-flight AKS operations are interrupted rather than replayed.
+- [Safe worker recovery ADR](docs/adr/0003-safe-worker-recovery.md; see also [ADR 0004: Renewable worker leases and operation idempotency](docs/adr/0004-renewable-leases-and-operation-idempotency.md)) — why expired in-flight AKS operations are interrupted rather than replayed.
 
 ## Production status
 
