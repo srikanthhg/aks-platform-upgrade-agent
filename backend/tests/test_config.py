@@ -109,3 +109,14 @@ def test_password_mode_requires_password():
             postgres_db="aks_upgrade_agent",
             postgres_user="agent",
         )
+
+
+
+def test_cluster_lock_must_cover_approval_and_upgrade_timeout():
+    with pytest.raises(ValidationError, match="CLUSTER_LOCK_TTL_MINUTES must be at least"):
+        Settings(
+            _env_file=None,
+            cluster_lock_ttl_minutes=60,
+            upgrade_timeout_seconds=7200,
+            approval_ttl_minutes=30,
+        )
