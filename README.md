@@ -8,20 +8,17 @@ An AI-assisted platform engineering application for discovering, validating, rev
 
 ```text
 Browser (React + Microsoft Entra ID)
-        │
-        ▼
-FastAPI API ──► PostgreSQL job queue / audit / checkpoints
-        │
-        ▼
+        |
+        v
+FastAPI API ---> PostgreSQL job queue / audit / checkpoints
+        |
+        v
 Dedicated LangGraph worker
-        │
-        ├── Azure CLI + kubectl ──► AKS discovery and deterministic health checks
-        │
-        ├── Azure OpenAI GPT-4.1-class ──► Bounded read-only fact tools, risk analysis, recommendations
-        ├── Human approval bound to the exact upgrade plan (all real upgrades)
-        │
-        │
-        └── Deterministic upgrade + post-upgrade validation + report
+        |
+        +-- Azure CLI + kubectl ---> AKS discovery and deterministic health checks
+        +-- Azure OpenAI GPT-4.1-class ---> Bounded read-only fact tools, risk analysis, recommendations
+        +-- Human approval bound to the exact upgrade plan (all real upgrades)
+        +-- Deterministic upgrade + post-upgrade validation + report
 ```
 
 ## What makes this AI-assisted?
@@ -37,11 +34,11 @@ Dedicated LangGraph worker
 
 ```text
 .
-├── backend/          FastAPI API, Azure OpenAI advisor, LangGraph workflow, worker, tests
+├── backend/          FastAPI API, Azure OpenAI advisor, LangGraph workflow, worker, tests, harness
 ├── frontend/         React + TypeScript + MSAL UI
-├── infra/            Azure Container Apps Bicep
+├── worker/           Dedicated worker container image
 ├── scripts/          Azure preflight and API smoke checks
-├── docs/             Architecture, deployment, operations, validation
+├── docs/             Architecture, system design, deployment, operations, validation
 └── .github/          CI, container build, security and contribution files
 ```
 
@@ -61,7 +58,7 @@ AZURE_OPENAI_API_VERSION=2024-10-21
 4. Select `AZURE_OPENAI_AUTH_MODE=managed_identity` and grant the API/worker identity **Cognitive Services OpenAI User** on the Azure OpenAI resource. System-assigned identity works when `AZURE_MANAGED_IDENTITY_CLIENT_ID` is unset; set it to the user-assigned identity client ID when using UAMI.
 5. For key-based authentication, select `AZURE_OPENAI_AUTH_MODE=api_key` and set `AZURE_OPENAI_API_KEY`. The default `auto` mode uses a supplied key, otherwise Managed Identity. Never commit keys or put them in frontend `VITE_*` variables.
 6. PostgreSQL independently supports `POSTGRES_AUTH_MODE=managed_identity` or `POSTGRES_AUTH_MODE=password`. For Managed Identity, configure `POSTGRES_HOST`, `POSTGRES_DB`, and the Entra database principal in `POSTGRES_USER`; enable Entra authentication on Flexible Server, create/grant that principal, and omit both `POSTGRES_PASSWORD` and `DATABASE_URL`. For password mode, set `POSTGRES_PASSWORD` or retain the legacy password-based `DATABASE_URL`.
-6. Restart/redeploy the backend and worker with the new configuration. AI analysis runs after deterministic pre-upgrade validation; inspect the workflow report for `ai_advisor.status` (`COMPLETED`, `DISABLED`, or `UNAVAILABLE`).
+7. Restart/redeploy the backend and worker with the new configuration. AI analysis runs after deterministic pre-upgrade validation; inspect the workflow report for `ai_advisor.status` (`COMPLETED`, `DISABLED`, or `UNAVAILABLE`).
 
 When the endpoint or deployment is not configured, the advisor reports `DISABLED`; it does not pretend an LLM call occurred. Set `AI_ADVISOR_ENABLED=false` to disable the advisor intentionally.
 
@@ -91,11 +88,19 @@ make compile
 make verify
 ```
 
-CI builds both Docker images and validates Bicep when Azure CLI is available. Run the full test suite before merging this branch.
+Pull requests run backend tests, Python compilation, frontend build, and repository verification. The current container image build workflow is manually triggered; verify that API, frontend, and worker images are built from the same commit before deploying.
 
 ## Deployment
 
-Follow [docs/azure-container-apps.md](docs/azure-container-apps.md). Production deployment requires Azure Database for PostgreSQL Flexible Server, Azure Container Registry, Azure Container Apps, a user-assigned managed identity, Key Vault for secrets, Microsoft Entra API and SPA registrations, AKS permissions for the worker identity, and Azure OpenAI access for the backend/worker identity.
+Provision Azure infrastructure with your Terraform implementation. This application repository consumes the provisioned Container Apps, PostgreSQL, identity, network, DNS, monitoring, and secret references; it does not need to run Bicep to deploy the application. Follow [docs/azure-container-apps.md](docs/azure-container-apps.md) for application runtime configuration.
+
+## Engineering references
+
+- [System design](docs/system-design.md) — component responsibilities, workflow, failure model, scaling, security boundaries, and Terraform/application delivery contract.
+- [Architecture overview](docs/architecture.md) — core components and safety model.
+- [Harness engineering](docs/harness-engineering.md) — deterministic policy tests, scenario evaluations, fault injection, recovery, and release evidence.
+- [Production validation gates](docs/production-validation.md) — staged release criteria.
+- [Safe worker recovery ADR](docs/adr/0003-safe-worker-recovery.md) — why expired in-flight AKS operations are interrupted rather than replayed.
 
 ## Production status
 
