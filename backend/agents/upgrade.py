@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from config import get_settings
 from graph.approval import approval_plan_hash
+from services.operation_ledger import UpgradeOperationLedger
 from tools.azure_cli import AzureCLI
 from upgrade.versioning import validate_target_version
 
@@ -46,8 +47,26 @@ class UpgradeAgent:
 
         cli = AzureCLI(subscription_id=cluster.get('subscription_id'))
         rg, name = cluster['resource_group'], cluster['cluster_name']
+        thread_id = state.get('workflow', {}).get('thread_id')
+        if not dry_run and not thread_id:
+            raise RuntimeError('A workflow thread_id is required for idempotent real-upgrade execution.')
+
+        ledger = UpgradeOperationLedger() if not dry_run else None
+        cluster_key = (
+            f"{cluster.get('subscription_id') or 'default'}:{rg}:{name}".lower()
+        )
         steps: list[dict[str, Any]] = []
-        control = cli.upgrade_control_plane(rg, name, target, dry_run=dry_run)
+
+        control_key = f"{thread_id}:control-plane:{target}" if thread_id else ""
+        control = self._run_operation(
+            ledger=ledger,
+            operation_key=control_key,
+            thread_id=thread_id or "",
+            cluster_key=cluster_key,
+            operation_type="control_plane",
+            target=target,
+            operation=lambda: cli.upgrade_control_plane(rg, name, target, dry_run=dry_run),
+        )
         steps.append({'name': 'Control plane', 'status': 'DRY_RUN' if dry_run else 'SUCCEEDED', 'details': control})
 
         pools = []
@@ -55,10 +74,54 @@ class UpgradeAgent:
             pool_name = pool.get('name')
             if not pool_name:
                 continue
-            details = cli.upgrade_nodepool(rg, name, pool_name, target, upgrade.get('max_surge', '33%'), dry_run=dry_run)
+            pool_key = f"{thread_id}:nodepool:{pool_name}:{target}" if thread_id else ""
+            details = self._run_operation(
+                ledger=ledger,
+                operation_key=pool_key,
+                thread_id=thread_id or "",
+                cluster_key=cluster_key,
+                operation_type=f"nodepool:{pool_name}",
+                target=target,
+                operation=lambda pool_name=pool_name: cli.upgrade_nodepool(
+                    rg, name, pool_name, target, upgrade.get('max_surge', '33%'), dry_run=dry_run
+                ),
+            )
             item = {'name': pool_name, 'status': 'DRY_RUN' if dry_run else 'SUCCEEDED', 'details': details}
             pools.append(item)
             steps.append(item)
 
         status = 'DRY_RUN_COMPLETED' if dry_run else 'SUCCEEDED'
         return {'upgrade': {**upgrade, 'dry_run': dry_run, 'status': status, 'steps': steps, 'nodepool_results': pools}}
+
+    @staticmethod
+    def _run_operation(
+        *,
+        ledger: UpgradeOperationLedger | None,
+        operation_key: str,
+        thread_id: str,
+        cluster_key: str,
+        operation_type: str,
+        target: str,
+        operation,
+    ) -> dict[str, Any]:
+        if ledger is None:
+            return operation()
+
+        cached = ledger.begin(
+            operation_key=operation_key,
+            thread_id=thread_id,
+            cluster_key=cluster_key,
+            operation_type=operation_type,
+            target_version=target,
+        )
+        if cached is not None:
+            return cached
+        try:
+            result = operation()
+        except Exception as exc:
+            # Azure may have accepted the request before the CLI/network failed.
+            # Preserve UNKNOWN so a later worker cannot blindly submit it again.
+            ledger.mark_unknown(operation_key, str(exc))
+            raise
+        ledger.succeed(operation_key, result)
+        return result
