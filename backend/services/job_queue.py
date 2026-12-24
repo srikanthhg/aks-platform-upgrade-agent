@@ -120,11 +120,9 @@ class JobQueue:
             if result.rowcount != 1:
                 raise LeaseLostError(f"Worker no longer owns job {job_id}; completion was not recorded.")
 
-    def fail(self, job_id: int, error: str, retry: bool = False, lease_token: str | None = None):
+    def fail(self, job_id: int, error: str, lease_token: str, retry: bool = False):
         # Retries are intentionally opt-in and must only be used for operations
         # proven safe to replay. The AKS worker currently always passes False.
-        if not lease_token:
-            raise LeaseLostError("A current worker fencing token is required to fail a job.")
         status = "queued" if retry else "failed"
         with connect_db(self.database_url, autocommit=True) as c:
             result = c.execute(
