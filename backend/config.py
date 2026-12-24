@@ -115,6 +115,16 @@ class Settings(BaseSettings):
         if self.azure_openai_auth_mode == "api_key" and not self.azure_openai_api_key:
             raise ValueError("AZURE_OPENAI_API_KEY is required when AZURE_OPENAI_AUTH_MODE=api_key")
 
+        minimum_lock_minutes = max(
+            self.approval_ttl_minutes,
+            (self.upgrade_timeout_seconds + 59) // 60 + 30,
+        )
+        if self.cluster_lock_ttl_minutes < minimum_lock_minutes:
+            raise ValueError(
+                "CLUSTER_LOCK_TTL_MINUTES must be at least "
+                f"{minimum_lock_minutes} minutes to cover approval and the maximum upgrade timeout"
+            )
+
         if self.app_environment == "production":
             if self.auth_mode != "entra_id":
                 raise ValueError("Production requires AUTH_MODE=entra_id")
