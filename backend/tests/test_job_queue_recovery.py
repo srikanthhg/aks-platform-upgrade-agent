@@ -17,6 +17,9 @@ def test_expired_running_job_becomes_interrupted_and_is_not_reclaimed():
         assert claimed is not None
         assert claimed["id"] == job_id
         assert claimed["status"] == "running"
+        assert claimed["lease_token"]
+        assert queue.heartbeat(job_id, claimed["lease_token"], lease_minutes=1) is True
+        assert queue.heartbeat(job_id, "stale-fencing-token", lease_minutes=1) is False
 
         with connect_db(get_settings().database_url, autocommit=True) as connection:
             connection.execute(
