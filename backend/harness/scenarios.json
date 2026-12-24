@@ -1,0 +1,44 @@
+[
+  {
+    "id": "failed-validation-blocks-upgrade",
+    "description": "A failed deterministic validation must stop before execution.",
+    "function": "after_validation_notification",
+    "state": {"validation": {"status": "FAIL"}, "upgrade": {"dry_run": false}},
+    "expected": "stop"
+  },
+  {
+    "id": "warning-requires-human-approval",
+    "description": "Warnings require an operator decision, including for dry runs.",
+    "function": "after_validation_notification",
+    "state": {"validation": {"status": "WARNING"}, "upgrade": {"dry_run": true}},
+    "expected": "approval_notice"
+  },
+  {
+    "id": "real-upgrade-requires-human-approval",
+    "description": "Every real upgrade must pass through the approval node.",
+    "function": "after_validation_notification",
+    "state": {"validation": {"status": "PASS"}, "upgrade": {"dry_run": false}},
+    "expected": "approval_notice"
+  },
+  {
+    "id": "clean-dry-run-may-proceed",
+    "description": "A clean dry run can proceed without an approval interrupt.",
+    "function": "after_validation_notification",
+    "state": {"validation": {"status": "PASS"}, "upgrade": {"dry_run": true}},
+    "expected": "started"
+  },
+  {
+    "id": "supervisor-stop-is-enforced",
+    "description": "The supervisor cannot continue when its decision is STOP.",
+    "function": "after_supervisor",
+    "state": {"supervisor": {"decision": "STOP"}},
+    "expected": "stop"
+  },
+  {
+    "id": "supervisor-continue-does-not-skip-gates",
+    "description": "CONTINUE routes only to the pre-report stage; later deterministic approval gates remain active.",
+    "function": "after_supervisor",
+    "state": {"supervisor": {"decision": "CONTINUE"}},
+    "expected": "pre_report"
+  }
+]
