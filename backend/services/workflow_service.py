@@ -116,7 +116,24 @@ class WorkflowService:
         state = dict(snapshot.values)
         paused = "approval" in snapshot.next
         status = "WAITING_FOR_APPROVAL" if paused else state.get("workflow", {}).get("status", "UNKNOWN")
-        if job and job["status"] in ("queued", "running") and job["job_type"] == "resume":
+        if job and job["status"] == "interrupted":
+            status = "INTERRUPTED"
+            paused = False
+            state["workflow"] = {
+                **state.get("workflow", {}),
+                "status": "INTERRUPTED",
+                "current_step": "worker_interrupted",
+            }
+            state["error"] = job.get("error")
+        elif job and job["status"] == "failed":
+            status = "FAILED"
+            state["workflow"] = {
+                **state.get("workflow", {}),
+                "status": "FAILED",
+                "current_step": "worker_failed",
+            }
+            state["error"] = job.get("error") or state.get("error")
+        elif job and job["status"] in ("queued", "running") and job["job_type"] == "resume":
             status = "APPROVAL_QUEUED"
         interrupts = []
         for task in getattr(snapshot, "tasks", ()):
