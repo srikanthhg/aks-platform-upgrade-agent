@@ -2,7 +2,7 @@ from __future__ import annotations
 import shutil
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
-import psycopg
+from database import connect_db
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from api.routes import router
@@ -20,7 +20,7 @@ def health(): return {'status':'healthy'}
 @app.get('/ready')
 def ready():
     try:
-        with psycopg.connect(settings.database_url,connect_timeout=5) as c: c.execute('SELECT 1').fetchone()
+        with connect_db(connect_timeout=5) as c: c.execute('SELECT 1').fetchone()
     except Exception as exc: raise HTTPException(503,f'PostgreSQL is not ready: {exc}') from exc
     return {'status':'ready'}
 @app.get('/diagnostics')
