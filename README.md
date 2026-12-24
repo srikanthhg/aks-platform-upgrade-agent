@@ -1,102 +1,20 @@
 # AKS Platform Upgrade Agent
 
-An AI-assisted platform engineering application for discovering, validating, reviewing, approving, and upgrading Azure Kubernetes Service (AKS) clusters. The backend uses **Azure OpenAI** for contextual operational risk analysis and recommendations, while **LangGraph** orchestrates the workflow and deterministic tools perform cluster discovery, validation, and upgrades.
+A React + FastAPI + PostgreSQL + LangGraph application for controlled AKS platform upgrades. The API accepts authenticated operator requests, PostgreSQL provides durable workflow state, and a separate worker performs deterministic discovery, validation, approval-gated execution, and reporting. Azure OpenAI provides advisory analysis only; it cannot execute infrastructure commands or approve upgrades.
 
-> **Safety default:** real AKS upgrades are disabled. Keep `ALLOW_REAL_UPGRADES=false` until the complete dry-run and disposable-cluster validation gates pass. The LLM is advisory only; it cannot approve or execute upgrades.
+## Architecture and engineering
 
-## Architecture
+- [System design](docs/system-design.md) — component responsibilities, workflow, failure model, scaling, security boundaries, and Terraform/application delivery.
+- [Architecture overview](docs/architecture.md) — core components and safety model.
+- [Harness engineering](docs/harness-engineering.md) — deterministic policy tests, scenario evaluations, fault injection, recovery, and release evidence.
+- [Production validation gates](docs/production-validation.md) — staged release criteria.
+- [Safe worker recovery ADR](docs/adr/0003-safe-worker-recovery.md) — why expired in-flight AKS operations are interrupted rather than replayed.
+- [Azure Container Apps deployment](docs/azure-container-apps.md) — runtime configuration for API, worker, and UI.
 
-```text
-Browser (React + Microsoft Entra ID)
-        │
-        ▼
-FastAPI API ──► PostgreSQL job queue / audit / checkpoints
-        │
-        ▼
-Dedicated LangGraph worker
-        │
-        ├── Azure CLI + kubectl ──► AKS discovery and deterministic health checks
-        │
-        ├── Azure OpenAI GPT-4.1-class ──► Bounded read-only fact tools, risk analysis, recommendations
-        ├── Human approval bound to the exact upgrade plan (all real upgrades)
-        │
-        │
-        └── Deterministic upgrade + post-upgrade validation + report
-```
+## Safety defaults
 
-## What makes this AI-assisted?
+Keep `ALLOW_REAL_UPGRADES=false` and `DEFAULT_DRY_RUN=true` until the full dry-run workflow, approval/rejection, recovery tests, and a real upgrade on a disposable AKS cluster have passed. Never connect an unvalidated release to production AKS.
 
-- The workflow sends real discovered AKS facts—Kubernetes versions, available upgrades, node pools, validation results, and dry-run intent—to an Azure OpenAI chat deployment.
-- The model can call a small allowlist of bounded, read-only tools over facts already discovered by deterministic Azure CLI/kubectl agents, then returns operational analysis: summary, risks, recommendations, proposed checks, and missing-information questions.
-- The AI analysis is saved into LangGraph state and included in the workflow reports and approval context.
-- The application remains safe if Azure OpenAI is unavailable: the AI result is marked `UNAVAILABLE`, while deterministic validation and mandatory human approval for real upgrades remain authoritative.
-- The model does not run arbitrary shell commands, Azure CLI, kubectl, change cluster state, bypass validation, or approve its own recommendations.
-- Every real upgrade requires an authenticated Entra operator approval bound to a SHA-256 hash of the cluster, target version, node pools, max surge, and validation facts. The executor checks this independently.
+## Development
 
-## Repository layout
-
-```text
-.
-├── backend/          FastAPI API, Azure OpenAI advisor, LangGraph workflow, worker, tests
-├── frontend/         React + TypeScript + MSAL UI
-├── infra/            Azure Container Apps Bicep
-├── scripts/          Azure preflight and API smoke checks
-├── docs/             Architecture, deployment, operations, validation
-└── .github/          CI, container build, security and contribution files
-```
-
-## Configure Azure OpenAI
-
-1. Create or use an Azure AI Foundry / Azure OpenAI resource.
-2. Deploy a GPT-4.1-class chat model and note the **deployment name**. Use the deployment name, not merely the model family name.
-3. Configure these backend environment variables in the API/worker Container Apps environment:
-
-```dotenv
-AI_ADVISOR_ENABLED=true
-AZURE_OPENAI_ENDPOINT=https://<resource-name>.openai.azure.com/
-AZURE_OPENAI_DEPLOYMENT=<chat-deployment-name>
-AZURE_OPENAI_API_VERSION=2024-10-21
-```
-
-4. Select `AZURE_OPENAI_AUTH_MODE=managed_identity` and grant the API/worker identity **Cognitive Services OpenAI User** on the Azure OpenAI resource. System-assigned identity works when `AZURE_MANAGED_IDENTITY_CLIENT_ID` is unset; set it to the user-assigned identity client ID when using UAMI.
-5. For key-based authentication, select `AZURE_OPENAI_AUTH_MODE=api_key` and set `AZURE_OPENAI_API_KEY`. The default `auto` mode uses a supplied key, otherwise Managed Identity. Never commit keys or put them in frontend `VITE_*` variables.
-6. PostgreSQL independently supports `POSTGRES_AUTH_MODE=managed_identity` or `POSTGRES_AUTH_MODE=password`. For Managed Identity, configure `POSTGRES_HOST`, `POSTGRES_DB`, and the Entra database principal in `POSTGRES_USER`; enable Entra authentication on Flexible Server, create/grant that principal, and omit both `POSTGRES_PASSWORD` and `DATABASE_URL`. For password mode, set `POSTGRES_PASSWORD` or retain the legacy password-based `DATABASE_URL`.
-6. Restart/redeploy the backend and worker with the new configuration. AI analysis runs after deterministic pre-upgrade validation; inspect the workflow report for `ai_advisor.status` (`COMPLETED`, `DISABLED`, or `UNAVAILABLE`).
-
-When the endpoint or deployment is not configured, the advisor reports `DISABLED`; it does not pretend an LLM call occurred. Set `AI_ADVISOR_ENABLED=false` to disable the advisor intentionally.
-
-## Local development
-
-Prerequisites: Python 3.12, Node.js 22, Docker Compose, Azure CLI, kubectl, and optionally kubelogin.
-
-```bash
-cp backend/.env.example backend/.env
-docker compose up --build
-```
-
-Services:
-
-- UI: http://localhost:5173
-- API: http://localhost:8000
-- API docs: http://localhost:8000/docs
-- PostgreSQL: localhost:5432
-
-For local API-key authentication, use the development key configured in `docker-compose.yml`. Configure Azure OpenAI in `backend/.env` to activate model analysis.
-
-## Verify
-
-```bash
-make test
-make compile
-make verify
-```
-
-CI builds both Docker images and validates Bicep when Azure CLI is available. Run the full test suite before merging this branch.
-
-## Deployment
-
-Follow [docs/azure-container-apps.md](docs/azure-container-apps.md). Production deployment requires Azure Database for PostgreSQL Flexible Server, Azure Container Registry, Azure Container Apps, a user-assigned managed identity, Key Vault for secrets, Microsoft Entra API and SPA registrations, AKS permissions for the worker identity, and Azure OpenAI access for the backend/worker identity.
-
-## Production status
-
-This repository is a deployment-ready candidate, not proof that your Azure environment is production validated. Complete [docs/production-validation.md](docs/production-validation.md) against a disposable AKS cluster before enabling real upgrades.
+See [local development](docs/local-development.md) and [API documentation](docs/api.md) for setup and endpoint details.
