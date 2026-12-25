@@ -29,19 +29,20 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates gnupg unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# Azure CLI ships its own Python runtime under /opt/az. Keep its vulnerable
-# bundled metadata/packages patched separately from the application's venv.
+# Azure CLI ships its own Python runtime under /opt/az. Patch every bundled
+# site-packages directory; do not assume a fixed Python minor version.
 RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash \
-    # Remove all bundled copies first; pip --target can otherwise leave stale dist-info metadata. \
-    && find /opt/az/lib/python3.14/site-packages -mindepth 1 -maxdepth 1 \
-       \( -name 'semver' -o -name 'semver-*.dist-info' \
-          -o -name 'setuptools' -o -name 'setuptools-*.dist-info' \) \
-       -exec rm -rf {} + \
-    && python -m pip install --no-cache-dir --no-deps \
-       --target=/opt/az/lib/python3.14/site-packages \
-       "semver>=3.1.3,<4.0" "setuptools>=78.1.1" \
+    && for site in /opt/az/lib/python*/site-packages; do \
+         [ -d "$site" ] || continue; \
+         find "$site" -mindepth 1 -maxdepth 1 \
+           \( -name 'semver' -o -name 'semver-*.dist-info' \
+              -o -name 'setuptools' -o -name 'setuptools-*.dist-info' \) \
+           -exec rm -rf {} +; \
+         python -m pip install --no-cache-dir --no-deps --upgrade \
+           --target="$site" "semver==3.2.2" "setuptools>=78.1.1"; \
+       done \
     && az version \
-    && python -c "from email.parser import Parser; from pathlib import Path; p=Path('/opt/az/lib/python3.14/site-packages'); ms=[Parser().parsestr(f.read_text()) for f in p.glob('*.dist-info/METADATA')]; d={m['Name'].lower():m['Version'] for m in ms}; assert d.get('semver') == '3.2.2', d.get('semver'); assert tuple(map(int,d['setuptools'].split('.'))) >= (78,1,1), d.get('setuptools'); assert len(list(p.glob('semver-*.dist-info/METADATA'))) == 1; assert len(list(p.glob('setuptools-*.dist-info/METADATA'))) == 1"
+    && python -c "from email.parser import Parser; from pathlib import Path; root=Path('/opt/az'); ms=[Parser().parsestr(f.read_text()) for f in root.rglob('*.dist-info/METADATA')]; d=[(m.get('Name','').lower(),m.get('Version','')) for m in ms]; sem=[v for n,v in d if n=='semver']; st=[v for n,v in d if n=='setuptools']; assert sem and all(v=='3.2.2' for v in sem), sem; assert st and all(tuple(map(int,v.split('.'))) >= (78,1,1) for v in st), st"
 
 ARG KUBECTL_MINOR=v1.32
 RUN curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_MINOR}/deb/Release.key" \
