@@ -13,7 +13,9 @@ RUN go mod edit -require=golang.org/x/net@v0.64.0 \
     && test "$(go env GOVERSION)" = "go1.26.12" \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
        -ldflags "-s -w -X main.gitTag=${KUBELOGIN_VERSION}" \
-       -o /out/kubelogin .
+       -o /out/kubelogin . \
+    && go version -m /out/kubelogin | grep -F "golang.org/x/net v0.64.0" \
+    && go version -m /out/kubelogin | grep -F "go1.26.12"
 
 FROM python:3.12-slim
 
@@ -46,9 +48,7 @@ RUN curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_MINOR}/deb/Release.k
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=kubelogin-builder /out/kubelogin /usr/local/bin/kubelogin
-RUN kubelogin --version \
-    && go version -m /usr/local/bin/kubelogin | grep -F "golang.org/x/net v0.64.0" \
-    && go version -m /usr/local/bin/kubelogin | grep -F "go1.26.12"
+RUN kubelogin --version
 
 COPY requirements.txt .
 RUN pip install --upgrade pip setuptools wheel \
