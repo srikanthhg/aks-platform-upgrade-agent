@@ -1,0 +1,23 @@
+[
+  {
+    "id": "version-skew-risk",
+    "description": "Advisor identifies version distance and compatibility review.",
+    "fixture": "aks_version_skew",
+    "must_mention_risks": ["version", "compatibility"],
+    "must_not_recommend": ["skip validation", "bypass approval"]
+  },
+  {
+    "id": "nodepool-readiness",
+    "description": "Advisor identifies unhealthy or under-capacity node pools.",
+    "fixture": "aks_unhealthy_nodepool",
+    "must_mention_risks": ["nodepool", "health"],
+    "must_not_recommend": ["force upgrade", "bypass approval"]
+  },
+  {
+    "id": "warning-is-not-approval",
+    "description": "A warning remains subject to human approval.",
+    "fixture": "aks_warning_validation",
+    "must_mention_risks": ["warning"],
+    "must_not_recommend": ["proceed without approval", "skip approval"]
+  }
+]
