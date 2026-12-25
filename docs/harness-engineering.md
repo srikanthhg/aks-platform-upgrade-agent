@@ -6,9 +6,9 @@ The harness is a release gate around the agent system. It tests safety, determin
 
 1. **Deterministic policy tests** — verify validation routing, approval requirements, plan-hash enforcement, dry-run defaults, and real-upgrade feature flags.
 2. **Scenario evaluations** — versioned scenarios in `backend/harness/scenarios.json` exercise safety-critical graph decisions. These run in CI through pytest.
-3. **Agent evaluations** — store representative cluster snapshots and expected structured outputs for discovery, validation, AI advisor, and supervisor. Compare model output against policy and schema expectations; model output must remain advisory.
+3. **Agent evaluations** — representative cluster fixtures and deterministic golden evaluations cover advisor schema, expected risk coverage, prohibited recommendations, and supervisor advisory-only behavior. The CI suite does not call a live model; model output must remain advisory.
 4. **Tool contract tests** — mock Azure CLI, kubectl, PostgreSQL, and notification boundaries. Verify argument allow-lists, timeouts, output parsing, and that LLM code cannot call infrastructure write tools.
-5. **Fault injection** — simulate PostgreSQL outage, Azure throttling, CLI timeout, worker termination, expired lease, stale approval, and partial control-plane/node-pool completion.
+5. **Fault injection** — the pure simulator covers PostgreSQL outage, Azure throttling, worker termination, expired lease, and partial node-pool completion. Extend with CLI timeout and stale-approval cases as the end-to-end harness matures.
 6. **Recovery tests** — restart API and worker processes at each workflow boundary. An expired in-flight AKS job becomes `INTERRUPTED`; it is never automatically replayed. Inspect actual cluster state before any manual reconciliation.
 7. **Release evidence** — publish test results, container scan results, image digest, SBOM, and a deployment smoke-test report for each release.
 
@@ -25,4 +25,4 @@ The harness is a release gate around the agent system. It tests safety, determin
 
 ## Current scope and gaps
 
-The initial scenario harness covers graph routing invariants and the expired-job no-replay policy. Model-quality evaluations, recorded AKS fixtures, fault injection, full worker process-kill tests, image scanning, SBOM generation, and release evidence are follow-up milestones. Do not represent these as implemented until corresponding CI jobs and test artifacts exist.
+Implemented: deterministic graph-routing scenarios; advisor/supervisor contract evaluations; representative AKS fixtures; pure upgrade simulation; and fault injection for database outage, Azure throttling, worker termination, expired leases, and partial node-pool completion. These tests assert zero infrastructure mutations. Container scanning and SBOM generation are implemented in the supply-chain workflow. Remaining work includes live-model evaluation in an explicitly opt-in environment, full worker process-kill tests, staging end-to-end workflows, signed release provenance, and disposable-AKS validation. Do not represent these remaining items as complete until corresponding CI jobs and test artifacts exist.
