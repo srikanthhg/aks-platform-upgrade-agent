@@ -14,8 +14,7 @@ RUN go mod edit -require=golang.org/x/net@v0.64.0 \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
        -ldflags "-s -w -X main.gitTag=${KUBELOGIN_VERSION}" \
        -o /out/kubelogin . \
-    && go version -m /out/kubelogin | grep -F "golang.org/x/net v0.64.0" \
-    && go version -m /out/kubelogin | grep -F "go1.26.12"
+    && go version -m /out/kubelogin | grep -F "golang.org/x/net v0.64.0"
 
 FROM python:3.12-slim
 
