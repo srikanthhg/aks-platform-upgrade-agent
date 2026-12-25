@@ -60,7 +60,11 @@ RUN kubelogin --version
 COPY requirements.txt .
 RUN pip install --upgrade pip setuptools wheel \
     && pip install -r requirements.txt \
-    && pip check
+    && pip check \
+    && python -m pip uninstall -y pip \
+    && rm -rf /opt/az/lib/python*/site-packages/pip \
+              /opt/az/lib/python*/site-packages/pip-*.dist-info \
+    && az version
 COPY . .
 RUN mkdir -p /app/data /app/logs /app/reports \
     && useradd --create-home --uid 10001 appuser \
