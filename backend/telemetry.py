@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from typing import Any
 
 from opentelemetry import metrics, trace
+from opentelemetry.sdk.resources import Resource
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 workflow_id_var: ContextVar[str | None] = ContextVar("workflow_id", default=None)
@@ -37,7 +38,7 @@ def initialize_telemetry(connection_string: str | None, component: str) -> bool:
         configure_azure_monitor(
             connection_string=connection_string,
             logger_name="aks_upgrade_agent",
-            resource=__import__("opentelemetry.sdk.resources", fromlist=["Resource"]).Resource.create({"service.name": "aks-platform-upgrade-agent", "service.namespace": "aks-upgrade"}),
+            resource=Resource.create({"service.name": "aks-platform-upgrade-agent", "service.namespace": "aks-upgrade"}),
         )
         _telemetry_initialized = True
         logging.getLogger("aks_upgrade_agent").info("Azure Monitor OpenTelemetry enabled for %s", component)
