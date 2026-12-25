@@ -5,8 +5,8 @@ RUN npm install --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine
-RUN apk add --no-cache gettext
+FROM nginx:1.30.9-alpine3.24-slim
+RUN apk upgrade --no-cache && apk add --no-cache gettext
 COPY nginx.conf.template /etc/nginx/nginx.conf.template
 COPY runtime-config.js.template /etc/nginx/runtime-config.js.template
 COPY docker-entrypoint.sh /usr/local/bin/frontend-entrypoint
