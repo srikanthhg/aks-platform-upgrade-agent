@@ -10,9 +10,9 @@ from config import get_settings
 from telemetry import job_id_var, request_id_var, workflow_id_var
 
 _SECRET_PATTERNS = (
-    (re.compile(r"(?i)(bearer\\s+)[A-Za-z0-9._~+/=-]+"), r"\\1[REDACTED]"),
-    (re.compile(r"(?i)(password|client_secret|api[_-]?key|access_token)(\\s*[=:]\\s*)[^\\s,;]+"), r"\\1\\2[REDACTED]"),
-    (re.compile(r"(?i)(postgres(?:ql)?://[^:/\\s]+:)[^@\\s]+(@)"), r"\\1[REDACTED]\\2"),
+    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(password|client_secret|api[_-]?key|access_token)(\s*[=:]\s*)[^\s,;]+"), r"\1\2[REDACTED]"),
+    (re.compile(r"(?i)(postgres(?:ql)?://[^:/\s]+:)[^@\s]+(@)"), r"\1[REDACTED]\2"),
 )
 
 
