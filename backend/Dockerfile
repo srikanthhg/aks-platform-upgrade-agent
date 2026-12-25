@@ -32,16 +32,16 @@ RUN apt-get update \
 # Azure CLI ships its own Python runtime under /opt/az. Keep its vulnerable
 # bundled metadata/packages patched separately from the application's venv.
 RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash \
-    # Remove distro-bundled copies first: pip --target can leave stale dist-info directories.
+    # Remove all bundled copies first; pip --target can otherwise leave stale dist-info metadata. \
     && find /opt/az/lib/python3.14/site-packages -mindepth 1 -maxdepth 1 \
        \( -name 'semver' -o -name 'semver-*.dist-info' \
           -o -name 'setuptools' -o -name 'setuptools-*.dist-info' \) \
        -exec rm -rf {} + \
-    && python -m pip install --no-cache-dir --upgrade --no-deps \
+    && python -m pip install --no-cache-dir --no-deps \
        --target=/opt/az/lib/python3.14/site-packages \
        "semver>=3.1.3,<4.0" "setuptools>=78.1.1" \
     && az version \
-    && python -c "from email.parser import Parser; from pathlib import Path; p=Path('/opt/az/lib/python3.14/site-packages'); d={m['Name'].lower():m['Version'] for f in p.glob('*.dist-info/METADATA') if (m:=Parser().parsestr(f.read_text()))}; assert tuple(map(int,d['semver'].split('.'))) >= (3,1,3), d.get('semver'); assert tuple(map(int,d['setuptools'].split('.'))) >= (78,1,1), d.get('setuptools'); assert len(list(p.glob('semver-*.dist-info/METADATA'))) == 1; assert len(list(p.glob('setuptools-*.dist-info/METADATA'))) == 1"
+    && python -c "from email.parser import Parser; from pathlib import Path; p=Path('/opt/az/lib/python3.14/site-packages'); ms=[Parser().parsestr(f.read_text()) for f in p.glob('*.dist-info/METADATA')]; d={m['Name'].lower():m['Version'] for m in ms}; assert d.get('semver') == '3.2.2', d.get('semver'); assert tuple(map(int,d['setuptools'].split('.'))) >= (78,1,1), d.get('setuptools'); assert len(list(p.glob('semver-*.dist-info/METADATA'))) == 1; assert len(list(p.glob('setuptools-*.dist-info/METADATA'))) == 1"
 
 ARG KUBECTL_MINOR=v1.32
 RUN curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_MINOR}/deb/Release.key" \
