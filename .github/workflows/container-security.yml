@@ -27,7 +27,7 @@ jobs:
 
       - name: Build worker image
         run: |
-          docker build --pull \
+          docker build \
             --build-arg BACKEND_IMAGE=local/aks-agent-backend:${{ github.sha }} \
             -t local/aks-agent-worker:${{ github.sha }} \
             -f worker/Dockerfile .
@@ -99,6 +99,7 @@ jobs:
           format: table
 
       - name: Upload SBOM artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: container-sboms-${{ github.sha }}
