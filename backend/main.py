@@ -34,16 +34,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="AKS Upgrade Agent API", version="4.2.0", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
-    expose_headers=["X-Request-ID", "X-Trace-ID"],
-)
-
-
 @app.middleware("http")
 async def correlation_and_metrics(request: Request, call_next):
     supplied_id = request.headers.get("X-Request-ID", "")
