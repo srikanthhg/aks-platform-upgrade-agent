@@ -1,0 +1,108 @@
+name: Container Supply Chain Security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-scan:
+    name: Build, scan and generate SBOMs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build --pull -t local/aks-agent-backend:${{ github.sha }} -f backend/Dockerfile backend
+
+      - name: Build frontend image
+        run: docker build --pull -t local/aks-agent-frontend:${{ github.sha }} -f frontend/Dockerfile frontend
+
+      - name: Build worker image
+        run: |
+          docker build \
+            --build-arg BACKEND_IMAGE=local/aks-agent-backend:${{ github.sha }} \
+            -t local/aks-agent-worker:${{ github.sha }} \
+            -f worker/Dockerfile .
+
+      - name: Generate backend CycloneDX SBOM
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # pinned Trivy action revision
+        with:
+          image-ref: local/aks-agent-backend:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          format: cyclonedx
+          output: sbom-backend.cdx.json
+          exit-code: '0'
+
+      - name: Generate frontend CycloneDX SBOM
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # pinned Trivy action revision
+        with:
+          image-ref: local/aks-agent-frontend:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          format: cyclonedx
+          output: sbom-frontend.cdx.json
+          exit-code: '0'
+
+      - name: Generate worker CycloneDX SBOM
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # pinned Trivy action revision
+        with:
+          image-ref: local/aks-agent-worker:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          format: cyclonedx
+          output: sbom-worker.cdx.json
+          exit-code: '0'
+
+      - name: Scan backend image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # pinned Trivy action revision
+        with:
+          image-ref: local/aks-agent-backend:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+      - name: Scan frontend image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # pinned Trivy action revision
+        with:
+          image-ref: local/aks-agent-frontend:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+      - name: Scan worker image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # pinned Trivy action revision
+        with:
+          image-ref: local/aks-agent-worker:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+      - name: Upload SBOM artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-sboms-${{ github.sha }}
+          path: sbom-*.cdx.json
+          if-no-files-found: warn
+          retention-days: 30
