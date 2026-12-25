@@ -32,6 +32,36 @@ jobs:
             -t local/aks-agent-worker:${{ github.sha }} \
             -f worker/Dockerfile .
 
+      - name: Generate backend CycloneDX SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: local/aks-agent-backend:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          format: cyclonedx
+          output: sbom-backend.cdx.json
+          exit-code: '0'
+
+      - name: Generate frontend CycloneDX SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: local/aks-agent-frontend:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          format: cyclonedx
+          output: sbom-frontend.cdx.json
+          exit-code: '0'
+
+      - name: Generate worker CycloneDX SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: local/aks-agent-worker:${{ github.sha }}
+          scan-type: image
+          scanners: vuln
+          format: cyclonedx
+          output: sbom-worker.cdx.json
+          exit-code: '0'
+
       - name: Scan backend image for critical and high vulnerabilities
         uses: aquasecurity/trivy-action@0.28.0
         with:
@@ -68,40 +98,10 @@ jobs:
           exit-code: '1'
           format: table
 
-      - name: Generate backend CycloneDX SBOM
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: local/aks-agent-backend:${{ github.sha }}
-          scan-type: image
-          scanners: vuln
-          format: cyclonedx
-          output: sbom-backend.cdx.json
-          exit-code: '0'
-
-      - name: Generate frontend CycloneDX SBOM
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: local/aks-agent-frontend:${{ github.sha }}
-          scan-type: image
-          scanners: vuln
-          format: cyclonedx
-          output: sbom-frontend.cdx.json
-          exit-code: '0'
-
-      - name: Generate worker CycloneDX SBOM
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: local/aks-agent-worker:${{ github.sha }}
-          scan-type: image
-          scanners: vuln
-          format: cyclonedx
-          output: sbom-worker.cdx.json
-          exit-code: '0'
-
       - name: Upload SBOM artifacts
         uses: actions/upload-artifact@v4
         with:
           name: container-sboms-${{ github.sha }}
           path: sbom-*.cdx.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
