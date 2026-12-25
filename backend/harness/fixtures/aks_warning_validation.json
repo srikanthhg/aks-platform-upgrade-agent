@@ -1,0 +1,5 @@
+{
+  "cluster": {"cluster_name": "fixture-warning", "nodepools": [{"name": "systempool", "health": "Healthy"}]},
+  "upgrade": {"target_version": "1.32.1", "dry_run": true},
+  "validation": {"status": "WARNING", "warnings": ["Capacity headroom requires operator review."]}
+}
