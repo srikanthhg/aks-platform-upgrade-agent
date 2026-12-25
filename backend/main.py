@@ -8,9 +8,10 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from database import connect_db
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from api.routes import router
+from api.security import require_api_key
 from config import get_settings
 from telemetry import (
     current_trace_id,
@@ -92,7 +93,7 @@ def ready():
 
 
 @app.get("/diagnostics")
-def diagnostics():
+def diagnostics(actor: str = Depends(require_api_key)):
     return {
         "environment": settings.app_environment,
         "auth_mode": settings.auth_mode,
