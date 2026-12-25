@@ -22,8 +22,8 @@ RUN curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_MINOR}/deb/Release.k
     && kubectl version --client=true \
     && rm -rf /var/lib/apt/lists/*
 
-ARG KUBELOGIN_VERSION=v0.2.20
-ARG KUBELOGIN_SHA256=2e92450a929dd2aec4da818b40dd4fda97aaeae2d6cd9c1074cc1371210f4ab9
+ARG KUBELOGIN_VERSION=v0.2.23
+ARG KUBELOGIN_SHA256=d4c6f4f6aef1bbbc187c4ce818946e8b2f0624cdf58b80f7e0beaceeb51c6c9e
 RUN curl -fsSL "https://github.com/Azure/kubelogin/releases/download/${KUBELOGIN_VERSION}/kubelogin-linux-amd64.zip" \
       -o /tmp/kubelogin.zip \
     && echo "${KUBELOGIN_SHA256}  /tmp/kubelogin.zip" | sha256sum -c - \
@@ -33,7 +33,9 @@ RUN curl -fsSL "https://github.com/Azure/kubelogin/releases/download/${KUBELOGIN
     && rm -rf /tmp/kubelogin /tmp/kubelogin.zip
 
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+RUN pip install --upgrade pip setuptools wheel \
+    && pip install -r requirements.txt \
+    && pip check
 COPY . .
 RUN mkdir -p /app/data /app/logs /app/reports \
     && useradd --create-home --uid 10001 appuser \
