@@ -96,7 +96,7 @@ Provision Azure infrastructure with your Terraform implementation. This applicat
 
 ## Engineering references
 
-- [System design](docs/system-design.md) — component responsibilities, workflow, failure model, scaling, security boundaries, and Terraform/application delivery contract.
+- [Observability and operations](docs/observability.md) — structured logs, correlation, Azure Monitor metrics, health checks, alert guidance, and SLO baselines.\n- [System design](docs/system-design.md) — component responsibilities, workflow, failure model, scaling, security boundaries, and Terraform/application delivery contract.
 - [Architecture overview](docs/architecture.md) — core components and safety model.
 - [Harness engineering](docs/harness-engineering.md) — deterministic policy tests, scenario evaluations, fault injection, recovery, and release evidence.
 - [Production validation gates](docs/production-validation.md) — staged release criteria.
