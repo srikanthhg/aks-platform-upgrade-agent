@@ -88,3 +88,10 @@ Terraform provisions Container Apps environment, apps, identities, role assignme
 ## Readiness gates
 
 A production release requires CI tests, scenario harness, all three image builds, image vulnerability scan, staging smoke tests, worker restart/fault-injection tests, Entra/managed-identity verification, and a successful real upgrade on a disposable AKS cluster. Production upgrade enablement remains disabled until the release evidence is reviewed.
+
+
+## Worker lease and upgrade-operation safety
+
+The worker claims a PostgreSQL queue row with a random fencing token and renews the lease every 30 seconds. Heartbeat, completion, and failure writes are conditional on the current token. A stale worker cannot overwrite the state owned by a newer claim. If ownership cannot be confirmed, the worker stops writing terminal queue state and the existing expiry policy moves the job to INTERRUPTED.
+
+Real AKS control-plane and node-pool submissions are guarded by a durable PostgreSQL operation ledger. The operation key is deterministic within a workflow and target operation. A previously successful operation is reused; a SUBMITTING or UNKNOWN operation blocks automatic replay. Because PostgreSQL and Azure Resource Manager do not share a transaction, this is an at-most-once application submission guard, not exactly-once execution. Uncertain outcomes require operator reconciliation.

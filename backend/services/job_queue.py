@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -9,13 +10,16 @@ from database import connect_db
 from psycopg.rows import dict_row
 
 
-class JobQueue:
-    """PostgreSQL-backed queue.
+class LeaseLostError(RuntimeError):
+    """Raised when a worker no longer owns the queue job lease."""
 
-    An expired running job is deliberately marked INTERRUPTED rather than
-    automatically re-queued. A worker may have died after Azure accepted an
-    AKS operation; replaying the same job could repeat a disruptive action.
-    An operator must inspect the actual cluster and explicitly reconcile it.
+
+class JobQueue:
+    """PostgreSQL-backed queue with renewable, fenced worker leases.
+
+    Expired in-flight AKS jobs become INTERRUPTED and are never automatically
+    replayed. Each claim receives a fresh fencing token; only that claimant can
+    heartbeat or complete/fail the job.
     """
 
     def __init__(self):
@@ -33,11 +37,14 @@ class JobQueue:
                     status text NOT NULL DEFAULT 'queued',
                     attempts int NOT NULL DEFAULT 0,
                     lease_until timestamptz,
+                    lease_token text,
                     error text,
                     created_at timestamptz NOT NULL DEFAULT now(),
                     updated_at timestamptz NOT NULL DEFAULT now()
                 )"""
             )
+            # Safe additive migration for databases created before fencing tokens.
+            c.execute("ALTER TABLE workflow_jobs ADD COLUMN IF NOT EXISTS lease_token text")
             c.execute(
                 "CREATE INDEX IF NOT EXISTS ix_workflow_jobs_claim "
                 "ON workflow_jobs(status,lease_until,created_at)"
@@ -60,6 +67,7 @@ class JobQueue:
     def claim(self, lease_minutes: int = 180) -> dict[str, Any] | None:
         now = datetime.now(timezone.utc)
         lease = now + timedelta(minutes=lease_minutes)
+        token = str(uuid.uuid4())
         with connect_db(self.database_url, row_factory=dict_row) as c:
             with c.transaction():
                 # Never replay an expired in-flight AKS operation automatically.
@@ -67,8 +75,7 @@ class JobQueue:
                     """UPDATE workflow_jobs
                        SET status='interrupted',
                            error=COALESCE(error, 'Worker lease expired; manual cluster reconciliation required.'),
-                           lease_until=NULL,
-                           updated_at=%s
+                           lease_until=NULL, lease_token=NULL, updated_at=%s
                        WHERE status='running' AND lease_until <= %s""",
                     (now, now),
                 )
@@ -84,28 +91,47 @@ class JobQueue:
                 updated = c.execute(
                     """UPDATE workflow_jobs
                        SET status='running', attempts=attempts+1,
-                           lease_until=%s, updated_at=%s
+                           lease_until=%s, lease_token=%s, updated_at=%s
                        WHERE id=%s RETURNING *""",
-                    (lease, now, row["id"]),
+                    (lease, token, now, row["id"]),
                 ).fetchone()
                 return dict(updated)
 
-    def complete(self, job_id: int):
+    def heartbeat(self, job_id: int, lease_token: str, lease_minutes: int = 180) -> bool:
+        """Extend a lease only when the caller still owns its fencing token."""
+        lease = datetime.now(timezone.utc) + timedelta(minutes=lease_minutes)
         with connect_db(self.database_url, autocommit=True) as c:
-            c.execute(
-                "UPDATE workflow_jobs SET status='completed',lease_until=NULL,updated_at=now() WHERE id=%s",
-                (job_id,),
+            result = c.execute(
+                """UPDATE workflow_jobs
+                   SET lease_until=%s, updated_at=now()
+                   WHERE id=%s AND status='running' AND lease_token=%s
+                     AND lease_until > now()""",
+                (lease, job_id, lease_token),
             )
+            return result.rowcount == 1
 
-    def fail(self, job_id: int, error: str, retry: bool = False):
+    def complete(self, job_id: int, lease_token: str):
+        with connect_db(self.database_url, autocommit=True) as c:
+            result = c.execute(
+                "UPDATE workflow_jobs SET status='completed',lease_until=NULL,lease_token=NULL,updated_at=now() "
+                "WHERE id=%s AND status='running' AND lease_token=%s",
+                (job_id, lease_token),
+            )
+            if result.rowcount != 1:
+                raise LeaseLostError(f"Worker no longer owns job {job_id}; completion was not recorded.")
+
+    def fail(self, job_id: int, error: str, lease_token: str, retry: bool = False):
         # Retries are intentionally opt-in and must only be used for operations
         # proven safe to replay. The AKS worker currently always passes False.
         status = "queued" if retry else "failed"
         with connect_db(self.database_url, autocommit=True) as c:
-            c.execute(
-                "UPDATE workflow_jobs SET status=%s,error=%s,lease_until=NULL,updated_at=now() WHERE id=%s",
-                (status, error[:4000], job_id),
+            result = c.execute(
+                "UPDATE workflow_jobs SET status=%s,error=%s,lease_until=NULL,lease_token=NULL,updated_at=now() "
+                "WHERE id=%s AND status='running' AND lease_token=%s",
+                (status, error[:4000], job_id, lease_token),
             )
+            if result.rowcount != 1:
+                raise LeaseLostError(f"Worker no longer owns job {job_id}; failure state was not overwritten.")
 
     def latest(self, thread_id: str) -> dict[str, Any] | None:
         with connect_db(self.database_url, row_factory=dict_row) as c:
