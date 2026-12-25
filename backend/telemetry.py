@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import re
-import time
 from contextvars import ContextVar
 from typing import Any
 
@@ -38,7 +37,7 @@ def initialize_telemetry(connection_string: str | None, component: str) -> bool:
         configure_azure_monitor(
             connection_string=connection_string,
             logger_name="aks_upgrade_agent",
-            resource_attributes={"service.name": "aks-platform-upgrade-agent", "service.namespace": "aks-upgrade"},
+            resource=__import__("opentelemetry.sdk.resources", fromlist=["Resource"]).Resource.create({"service.name": "aks-platform-upgrade-agent", "service.namespace": "aks-upgrade"}),
         )
         _telemetry_initialized = True
         logging.getLogger("aks_upgrade_agent").info("Azure Monitor OpenTelemetry enabled for %s", component)
