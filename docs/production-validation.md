@@ -1,18 +1,34 @@
 # End-to-end and production readiness validation
 
-This repository validates application behavior in CI without accessing a real Azure subscription or AKS cluster. Infrastructure provisioning remains owned by the separate Terraform workflow/repository.
+This repository validates application behavior in CI without exposing private production infrastructure. Infrastructure provisioning remains owned by the separate Terraform workflow/repository.
 
-## Automated CI gates
+## Automated pull-request CI
 
-Every pull request runs:
+Every pull request runs on GitHub-hosted runners:
 
-- Backend unit and PostgreSQL recovery tests.
+- Backend unit and PostgreSQL recovery tests use an ephemeral PostgreSQL service container created inside the GitHub Actions job.
 - Python compilation and frontend production build.
 - Repository structure verification.
-- A live FastAPI process smoke test against a PostgreSQL 16 service container. The smoke test verifies liveness, request-ID propagation, database readiness, authentication on diagnostics, and safe upgrade defaults.
+- A live FastAPI process smoke test against a separate ephemeral PostgreSQL 16 service container. It verifies liveness, request-ID propagation, database readiness, diagnostics authentication, and safe upgrade defaults.
 - Container build, vulnerability scanning, and SBOM generation in the dedicated container-security workflow.
 
-The API smoke test is not a substitute for full browser-to-API workflow testing or a disposable AKS upgrade.
+**Network boundary:** these service containers are disposable databases running within the CI job. They are not your private Azure PostgreSQL server, and the hosted runner is not granted a route, credential, firewall exception, or network access to that private server. No production database endpoint or credential belongs in GitHub-hosted PR CI.
+
+## Optional private staging validation
+
+The `.github/workflows/private-staging-validation.yml` workflow is manual-only. It targets a dedicated self-hosted GitHub Actions runner with labels `self-hosted`, `linux`, and `azure-vnet`, placed in a subnet/network that can resolve and reach the **staging** PostgreSQL private endpoint.
+
+Before using it:
+
+1. Register a dedicated, ephemeral or tightly managed runner in the Azure VNet. Do not put a public-facing runner in the database subnet.
+2. Attach a dedicated user-assigned or system-assigned managed identity to the runner VM/host.
+3. Create the corresponding Microsoft Entra principal in the **staging** PostgreSQL server and grant only the database permissions required by the application smoke test.
+4. Configure the GitHub Actions `private-staging` environment with variables `STAGING_POSTGRES_HOST`, `STAGING_POSTGRES_DB`, `STAGING_POSTGRES_USER` and optional `STAGING_POSTGRES_PORT` (defaults to 5432), plus secret `STAGING_SMOKE_API_KEY`.
+5. Restrict who can run the `private-staging` environment workflow. Use a staging database only; never point this workflow at production.
+
+The workflow uses `POSTGRES_AUTH_MODE=managed_identity` and the runner's Azure managed identity. It does not store a PostgreSQL password or production connection string in GitHub. The runner must have outbound access to the required Azure identity endpoints and private DNS resolution for PostgreSQL. This workflow is deliberately not triggered by pull requests, so untrusted PR code cannot execute on the private-network runner.
+
+If no runner with those labels exists, this workflow remains dormant and fails to schedule rather than falling back to a GitHub-hosted runner. Provisioning and securing that runner is an infrastructure task; this PR does not create or expose one.
 
 ## Staging end-to-end checklist
 
