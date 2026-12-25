@@ -1,0 +1,5 @@
+{
+  "cluster": {"cluster_name": "fixture-version-skew", "details": {"kubernetesVersion": "1.29.7"}, "available_upgrades": {"controlPlaneProfile": {"upgrades": [{"kubernetesVersion": "1.31.2"}]}}},
+  "upgrade": {"target_version": "1.31.2", "dry_run": true},
+  "validation": {"status": "PASS", "warnings": ["Review supported version skew and add-on compatibility before change approval."]}
+}

@@ -1,0 +1,5 @@
+{
+  "cluster": {"cluster_name": "fixture-unhealthy-pool", "nodepools": [{"name": "systempool", "powerState": "Running", "provisioningState": "Succeeded", "health": "Degraded"}]},
+  "upgrade": {"target_version": "1.32.1", "dry_run": true},
+  "validation": {"status": "WARNING", "warnings": ["Node pool health is degraded."]}
+}
