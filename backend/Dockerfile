@@ -35,7 +35,7 @@ RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash \
        --target=/opt/az/lib/python3.14/site-packages \
        "semver>=3.1.3,<4.0" "setuptools>=78.1.1" \
     && az version \
-    && python -c "from importlib.metadata import distributions; p='/opt/az/lib/python3.14/site-packages'; d={x.metadata['Name'].lower():x.version for x in distributions(path=[p])}; assert tuple(map(int,d['semver'].split('.'))) >= (3,1,3); assert tuple(map(int,d['setuptools'].split('.'))) >= (78,1,1)"
+    && python -c "from email.parser import Parser; from pathlib import Path; p=Path('/opt/az/lib/python3.14/site-packages'); d={m['Name'].lower():m['Version'] for f in p.glob('*.dist-info/METADATA') if (m:=Parser().parsestr(f.read_text()))}; assert tuple(map(int,d['semver'].split('.'))) >= (3,1,3), d.get('semver'); assert tuple(map(int,d['setuptools'].split('.'))) >= (78,1,1), d.get('setuptools')"
 
 ARG KUBECTL_MINOR=v1.32
 RUN curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_MINOR}/deb/Release.key" \
