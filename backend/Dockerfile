@@ -1,3 +1,20 @@
+# Build kubelogin from the official tagged source with a patched Go toolchain.
+# Go 1.26.12 addresses the standard-library findings reported for the upstream binary.
+FROM golang:1.26.12-bookworm AS kubelogin-builder
+
+ARG KUBELOGIN_VERSION=v0.2.23
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN git clone --depth 1 --branch "${KUBELOGIN_VERSION}" https://github.com/Azure/kubelogin.git /src
+WORKDIR /src
+RUN go mod edit -require=golang.org/x/net@v0.64.0 \
+    && go mod tidy \
+    && test "$(go env GOVERSION)" = "go1.26.12" \
+    && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
+       -ldflags "-s -w -X main.gitTag=${KUBELOGIN_VERSION}" \
+       -o /out/kubelogin .
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -9,8 +26,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates gnupg unzip \
     && rm -rf /var/lib/apt/lists/*
 
+# Azure CLI ships its own Python runtime under /opt/az. Keep its vulnerable
+# bundled metadata/packages patched separately from the application's venv.
 RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash \
-    && az version
+    && python -m pip install --no-cache-dir --upgrade --no-deps \
+       --target=/opt/az/lib/python3.14/site-packages \
+       "semver>=3.1.3,<4.0" "setuptools>=78.1.1" \
+    && az version \
+    && python -c "from importlib.metadata import distribution; p='/opt/az/lib/python3.14/site-packages'; assert distribution('semver', path=[p]).version >= '3.1.3'; assert distribution('setuptools', path=[p]).version >= '78.1.1'"
 
 ARG KUBECTL_MINOR=v1.32
 RUN curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_MINOR}/deb/Release.key" \
@@ -22,15 +45,10 @@ RUN curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_MINOR}/deb/Release.k
     && kubectl version --client=true \
     && rm -rf /var/lib/apt/lists/*
 
-ARG KUBELOGIN_VERSION=v0.2.23
-ARG KUBELOGIN_SHA256=d4c6f4f6aef1bbbc187c4ce818946e8b2f0624cdf58b80f7e0beaceeb51c6c9e
-RUN curl -fsSL "https://github.com/Azure/kubelogin/releases/download/${KUBELOGIN_VERSION}/kubelogin-linux-amd64.zip" \
-      -o /tmp/kubelogin.zip \
-    && echo "${KUBELOGIN_SHA256}  /tmp/kubelogin.zip" | sha256sum -c - \
-    && unzip -q /tmp/kubelogin.zip -d /tmp/kubelogin \
-    && install -m 0755 /tmp/kubelogin/bin/linux_amd64/kubelogin /usr/local/bin/kubelogin \
-    && kubelogin --version \
-    && rm -rf /tmp/kubelogin /tmp/kubelogin.zip
+COPY --from=kubelogin-builder /out/kubelogin /usr/local/bin/kubelogin
+RUN kubelogin --version \
+    && go version -m /usr/local/bin/kubelogin | grep -F "golang.org/x/net v0.64.0" \
+    && go version -m /usr/local/bin/kubelogin | grep -F "go1.26.12"
 
 COPY requirements.txt .
 RUN pip install --upgrade pip setuptools wheel \
