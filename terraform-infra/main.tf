@@ -58,6 +58,7 @@ module "container_apps" {
   container_registry_server        = var.container_registry_server
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
+  container_registry_identity      = var.container_registry_identity
 
   secrets = merge(
     {
