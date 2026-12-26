@@ -222,3 +222,16 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "azure_active_directory_role_based_access_control_admin_group_object_ids" {
+  description = "Microsoft Entra group object IDs granted AKS cluster administrator access."
+  type        = list(string)
+  default     = []
+}
+
+variable "azure_active_directory_role_based_access_control_tenant_id" {
+  description = "Microsoft Entra tenant ID; null uses the subscription tenant."
+  type        = string
+  default     = null
+  nullable    = true
+}
