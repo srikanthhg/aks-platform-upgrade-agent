@@ -42,7 +42,7 @@ def connect_db(database_url: str | None = None, **kwargs):
 
     if settings.postgres_host:
         if settings.postgres_auth_mode == "managed_identity":
-            kwargs["password"] = _managed_identity_token
+            kwargs["password"] = _managed_identity_token()
         else:
             kwargs["password"] = settings.postgres_password
         return psycopg.connect(

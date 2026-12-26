@@ -14,4 +14,4 @@ def extract_allowed_versions(payload:dict)->set[str]:
 def validate_target_version(current:str,target:str,upgrades:dict)->None:
     if not is_version_greater(target,current):raise ValueError('Target version must be greater than current version.')
     allowed=extract_allowed_versions(upgrades)
-    if allowed and target not in allowed:raise ValueError(f'Target version {target} is not in Azure supported upgrades: {sorted(allowed)}')
+    if target not in allowed:raise ValueError(f'Target version {target} is not in Azure supported upgrades: {sorted(allowed)}')
