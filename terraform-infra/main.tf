@@ -81,6 +81,8 @@ module "postgres" {
   location                                   = var.location
   postgres_server_name                       = var.postgres_server_name
   application_database_name                  = var.postgres_app_database
+  application_database_charset               = var.postgres_app_database_charset
+  application_database_collation              = var.postgres_app_database_collation
   postgres_version                           = var.postgres_version
   delegated_subnet_id                        = var.postgres_delegated_subnet_id
   private_dns_zone_name                      = var.postgres_private_dns_zone_name
