@@ -16,11 +16,11 @@ module "container_apps" {
   for_each = var.container_apps
   source   = "./container_app module"
 
-  resource_group_name              = var.resource_group_name
-  container_app_environment_id     = azurerm_container_app_environment.shared.id
-  container_app_name               = each.key
+  resource_group_name          = var.resource_group_name
+  container_app_environment_id = azurerm_container_app_environment.shared.id
+  container_app_name           = each.key
 
-  app                              = merge(each.value, {
+  app = merge(each.value, {
     environment_variables = merge(
       each.value.environment_variables,
       contains(["backend-api", "background-worker"], each.key) ? {
@@ -59,7 +59,7 @@ module "container_apps" {
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
 
-  secrets                          = merge(
+  secrets = merge(
     {
       for secret_name in each.value.secret_names :
       secret_name => var.container_secrets[secret_name]
@@ -100,14 +100,14 @@ module "postgres" {
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
   identity                                   = var.postgres_identity
 
-  enable_private_endpoint                    = var.postgres_enable_private_endpoint
-  private_endpoint_name                      = var.postgres_private_endpoint_name
-  pe_subnet_id                               = var.private_endpoint_subnet_id
-  private_service_connection_name            = var.postgres_private_service_connection_name
-  subresource_names                          = var.postgres_private_subresource_names
-  postgres_dns_zone_group_name               = var.postgres_dns_zone_group_name
-  is_manual_connection                       = var.postgres_private_connection_manual
-  tags                                       = var.postgres_tags
+  enable_private_endpoint         = var.postgres_enable_private_endpoint
+  private_endpoint_name           = var.postgres_private_endpoint_name
+  pe_subnet_id                    = var.private_endpoint_subnet_id
+  private_service_connection_name = var.postgres_private_service_connection_name
+  subresource_names               = var.postgres_private_subresource_names
+  postgres_dns_zone_group_name    = var.postgres_dns_zone_group_name
+  is_manual_connection            = var.postgres_private_connection_manual
+  tags                            = var.postgres_tags
 }
 
 module "openai" {
