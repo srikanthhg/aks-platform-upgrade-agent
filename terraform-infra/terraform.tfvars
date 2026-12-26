@@ -1,5 +1,5 @@
 resource_group_name = "myRG"
-location            = "eastus2"
+location              = "eastus2"\nazure_subscription_id = "2cab150b-4433-4b0e-95a8-fabb980b3485"
 
 container_app_environment_name = "my-container-agent-env"
 container_registry_server      = "docker.io"
