@@ -1,38 +1,3 @@
-
-module "aks" {
-  source = "./aks"
-
-  resource_group_name = var.resource_group_name
-  location            = var.location
-  name                = "aks-upgrade-agent"
-  dns_prefix          = "aks-upgrade-agent"
-
-  # Existing dedicated subnet for AKS nodes; provide its ID in terraform.tfvars.
-  vnet_subnet_id = var.aks_subnet_id
-
-  # Consumers can select SystemAssigned or UserAssigned in the root variables.
-  identity_type = var.aks_identity_type
-  identity_ids  = var.aks_user_assigned_identity_ids
-
-  private_cluster_enabled = true
-  local_account_disabled  = true
-  sku_tier                = "Standard"
-
-  default_node_pool_node_count = 2
-  default_node_pool_min_count  = 2
-  default_node_pool_max_count  = 5
-
-  oidc_issuer_enabled       = true
-  workload_identity_enabled = true
-  azure_policy_enabled      = true
-
-  tags = {
-    environment = "dev"
-    managed_by  = "terraform"
-    workload    = "aks-platform-upgrade-agent"
-  }
-}
-
 resource "azurerm_container_app_environment" "shared" {
   name                = var.container_app_environment_name
   resource_group_name = var.resource_group_name
@@ -56,76 +21,55 @@ module "container_apps" {
   }
 }
 
-# moved {
-#   from = module.container_app.azurerm_container_app_environment.module
-#   to   = azurerm_container_app_environment.shared
-# }
-
-# moved {
-#   from = module.container_app.azurerm_container_app.module["frontend-ui"]
-#   to   = module.container_apps["frontend-ui"].azurerm_container_app.module
-# }
-
 module "postgres" {
   source = "./postgres"
-  postgres_server_name = "myaksupgrade"
-  resource_group_name = "myRG"
-  location = "eastus2"
-  postgres_version = "18"
-  virtual_network_name = "myRG-vnet"
-  delegated_subnet_id = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet/subnets/default"
-  private_dns_zone_name = "aksupgradeserver"
-  postgres_public_network_access_enabled = false
-  virtual_network_id = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet"
-  postgres_zone = "1"
-  postgres_storage_type = "Premium_LRS"
-  postgres_active_directory_auth_enabled = true
-  postgres_admin_username = "postgres"
-  postgres_admin_password = "cscdcdcdscd"
-  postgres_storage_mb = "32768"
-  postgres_sku_name = "GP_Standard_D2ds_v6"
-  identity = {
-    type = "SystemAssigned"
-  }
 
-  private_endpoint_name = "myPostgresEndpoint"
-  pe_subnet_id = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet/subnets/default2"
-  private_service_connection_name = "myPostgresConnection"
-  postgres_server_id = module.postgres.postgres_server_id
-  subresource_names = ["postgresqlServer"]
-  enable_private_endpoint = true
-  postgres_dns_zone_group_name = "aksupgradeagent"
-  is_manual_connection = false
+  resource_group_name = var.resource_group_name
+  location            = var.location
+
+  postgres_server_name                    = var.postgres_server_name
+  postgres_version                        = var.postgres_version
+  delegated_subnet_id                     = var.postgres_delegated_subnet_id
+  private_dns_zone_name                   = var.postgres_private_dns_zone_name
+  private_dns_zone_virtual_network_link_name = var.postgres_private_dns_link_name
+  virtual_network_id                      = var.virtual_network_id
+  postgres_admin_username                 = var.postgres_admin_username
+  postgres_admin_password                 = var.postgres_admin_password
+  postgres_storage_mb                     = var.postgres_storage_mb
+  postgres_storage_tier                    = var.postgres_storage_tier
+  postgres_storage_type                    = var.postgres_storage_type
+  postgres_backup_retention_days           = var.postgres_backup_retention_days
+  postgres_sku_name                        = var.postgres_sku_name
+  postgres_zone                            = var.postgres_zone
+  postgres_public_network_access_enabled   = var.postgres_public_network_access_enabled
+  postgres_active_directory_auth_enabled  = var.postgres_active_directory_auth_enabled
+  postgres_password_auth_enabled           = var.postgres_password_auth_enabled
+  identity                                = var.postgres_identity
+
+  enable_private_endpoint          = var.postgres_enable_private_endpoint
+  private_endpoint_name            = var.postgres_private_endpoint_name
+  pe_subnet_id                     = var.private_endpoint_subnet_id
+  private_service_connection_name  = var.postgres_private_service_connection_name
+  subresource_names                = var.postgres_private_subresource_names
+  postgres_dns_zone_group_name     = var.postgres_dns_zone_group_name
+  is_manual_connection             = var.postgres_private_connection_manual
+  tags                             = var.postgres_tags
 }
 
 module "openai" {
   source = "./openai"
 
-  resource_group_name = var.resource_group_name
-  location = var.location
-
-  name = "aksupgradeagent"
-  kind = "OpenAI"
-  sku_name = "S0"
-  custom_subdomain_name = "aksupgradeagent"
-  rai_policy_name = "Microsoft.Default"
-  identity = {
-    type = "UserAssigned"
-    identity_ids = ["/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myManagedIdentity-eastus"]
-  }
-
-  deployments = {
-    "gpt-4-1" = {
-      model_format  = "OpenAI"
-      model_name    = "gpt-4.1"
-      model_version = "2025-04-14"
-      sku_name      = "Standard"
-      capacity      = 1
-    }
-  }
-
-  tags = {
-    environment = "dev"
-    managed_by  = "terraform"
-  }
+  resource_group_name                  = var.resource_group_name
+  location                             = var.location
+  name                                 = var.openai_name
+  kind                                 = var.openai_kind
+  sku_name                             = var.openai_sku_name
+  custom_subdomain_name                = var.openai_custom_subdomain_name
+  rai_policy_name                      = var.openai_rai_policy_name
+  identity                             = var.openai_identity
+  public_network_access_enabled        = var.openai_public_network_access_enabled
+  local_auth_enabled                   = var.openai_local_auth_enabled
+  outbound_network_access_restricted   = var.openai_outbound_network_access_restricted
+  deployments                          = var.openai_deployments
+  tags                                 = var.openai_tags
 }
