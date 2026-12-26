@@ -61,3 +61,20 @@ variable "container_registry_password_name" {
   description = "The name of the secret containing the container registry password."
   type        = string
 }
+variable "identity" {
+  description = "Container App managed identity configuration."
+  type = object({
+    type         = string
+    identity_ids = optional(list(string), [])
+  })
+  default = {
+    type         = "SystemAssigned"
+    identity_ids = []
+  }
+  validation {
+    condition = contains(["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], var.identity.type) && (
+      contains(["None", "SystemAssigned"], var.identity.type) ? length(var.identity.identity_ids) == 0 : length(var.identity.identity_ids) > 0
+    )
+    error_message = "Use no identity_ids for None or SystemAssigned; provide identity_ids for UserAssigned identity modes."
+  }
+}
