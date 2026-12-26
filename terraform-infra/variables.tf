@@ -440,9 +440,11 @@ variable "postgres_app_username" {
   default     = "postgres"
 }
 variable "postgres_app_password" {
-  description = "Database password used by the backend and worker; supply securely."
+  description = "Optional dedicated application database password. When null, the configured PostgreSQL administrator password is used; prefer a separately provisioned least-privilege application role."
   type        = string
   sensitive   = true
+  default     = null
+  nullable    = true
 }
 variable "cors_allowed_origins" {
   description = "Comma-separated browser origins allowed by the backend API."
