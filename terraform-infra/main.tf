@@ -21,13 +21,12 @@ module "container_apps" {
       AZURE_OPENAI_ENDPOINT   = module.openai.endpoint
       AZURE_OPENAI_DEPLOYMENT = var.openai_deployment_name
       AZURE_OPENAI_AUTH_MODE  = "managed_identity"
-      AZURE_AUTH_MODE         = "managed_identity"
       AZURE_SUBSCRIPTION_ID   = var.azure_subscription_id
       ALLOW_REAL_UPGRADES     = "false"
       DEFAULT_DRY_RUN         = "true"
       AI_ADVISOR_ENABLED      = "true"
       POSTGRES_SSLMODE        = "require"
-    } : {}, each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {})
+    } : {}, each.key == "background-worker" ? { AZURE_AUTH_MODE = "managed_identity" } : {}, each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {})
     secret_environment_variables = merge(each.value.secret_environment_variables, contains(["backend-api", "background-worker"], each.key) ? { POSTGRES_PASSWORD = "postgres-password" } : {})
     secret_names = setunion(each.value.secret_names, contains(["backend-api", "background-worker"], each.key) ? ["postgres-password"] : [])
   })
