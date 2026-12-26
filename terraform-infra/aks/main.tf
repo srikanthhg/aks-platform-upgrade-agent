@@ -78,7 +78,7 @@ resource "azurerm_kubernetes_cluster" "this" {
         var.identity_type == "SystemAssigned" && length(var.identity_ids) == 0
         ) || (
         var.identity_type == "UserAssigned" && length(var.identity_ids) > 0
-      ) || (
+        ) || (
         var.identity_type == "SystemAssigned, UserAssigned" && length(var.identity_ids) > 0
       )
       error_message = "Provide identity_ids only for UserAssigned or SystemAssigned, UserAssigned identity modes."
