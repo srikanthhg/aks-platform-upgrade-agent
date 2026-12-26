@@ -20,7 +20,7 @@ container_apps = {
     secret_environment_variables = {
       ENTRA_TENANT_ID = "tenant-id"
       ENTRA_CLIENT_ID = "frontend-client-id"
-      API_SCOPE       = "backend-api-scope"
+      API_SCOPE       = "backend-api-scope"\n      BACKEND_API_HOST = "backend-api-host"
     }
     ingress = {
       target_port      = 8080
