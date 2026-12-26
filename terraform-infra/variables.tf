@@ -464,3 +464,32 @@ variable "azure_subscription_id" {
   description = "Azure subscription ID selected by the backend and worker managed identities."
   type        = string
 }
+
+variable "aks_entra_admin_group_object_ids" {
+  description = "Microsoft Entra group object IDs granted AKS administrator access."
+  type        = list(string)
+  default     = []
+}
+variable "aks_entra_tenant_id" {
+  description = "Microsoft Entra tenant ID for AKS; null uses the provider tenant."
+  type        = string
+  default     = null
+  nullable    = true
+}
+variable "aks_agent_azure_role_definition_name" {
+  description = "Optional Azure control-plane role for agent identities at the AKS resource scope. Null disables automatic assignment."
+  type        = string
+  default     = null
+  nullable    = true
+}
+variable "aks_agent_kubernetes_role_definition_name" {
+  description = "Optional Azure RBAC for Kubernetes role for agent identities at the AKS scope. Null disables automatic assignment."
+  type        = string
+  default     = null
+  nullable    = true
+}
+variable "aks_agent_role_assignment_app_names" {
+  description = "Container App names whose system identities may receive the optional AKS roles."
+  type        = set(string)
+  default     = ["background-worker"]
+}
