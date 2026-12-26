@@ -5,6 +5,11 @@ resource "azurerm_container_app_environment" "shared" {
   infrastructure_subnet_id     = var.container_app_environment_infrastructure_subnet_id
   internal_load_balancer_enabled = var.container_app_environment_internal_load_balancer_enabled
   zone_redundancy_enabled      = var.container_app_environment_zone_redundancy_enabled
+
+  workload_profile {
+    name                  = var.container_app_environment_workload_profile_name
+    workload_profile_type = var.container_app_environment_workload_profile_type
+  }
 }
 
 module "container_apps" {
