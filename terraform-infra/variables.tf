@@ -591,3 +591,14 @@ variable "azure_managed_identity_client_id" {
   default     = null
   nullable    = true
 }
+
+variable "postgres_app_database_charset" {
+  description = "Character set for the application PostgreSQL database."
+  type        = string
+  default     = "UTF8"
+}
+variable "postgres_app_database_collation" {
+  description = "Collation for the application PostgreSQL database."
+  type        = string
+  default     = "en_US.utf8"
+}
