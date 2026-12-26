@@ -12,3 +12,18 @@ output "postgres_serverid" {
 output "postgres_host_name" {
   value = module.postgres.postgres_host_name
 }
+
+output "aks_cluster_id" {
+  description = "AKS cluster resource ID."
+  value       = module.aks.id
+}
+
+output "aks_cluster_name" {
+  description = "AKS cluster name."
+  value       = module.aks.name
+}
+
+output "aks_oidc_issuer_url" {
+  description = "AKS OIDC issuer URL for workload identity federation."
+  value       = module.aks.oidc_issuer_url
+}
