@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import time
 from typing import Any
 from datetime import datetime, timezone
 
+from agents.validation import ValidationAgent
 from config import get_settings
 from graph.approval import approval_plan_hash
 from services.operation_ledger import UpgradeOperationLedger
@@ -57,6 +59,9 @@ class UpgradeAgent:
         )
         steps: list[dict[str, Any]] = []
 
+        if not dry_run:
+            self._verify(state, 'before the upgrade', attempts=1)
+
         control_key = f"{thread_id}:control-plane:{target}" if thread_id else ""
         control = self._run_operation(
             ledger=ledger,
@@ -74,6 +79,8 @@ class UpgradeAgent:
             pool_name = pool.get('name')
             if not pool_name:
                 continue
+            if not dry_run:
+                self._verify(state, f'before node pool {pool_name}')
             pool_key = f"{thread_id}:nodepool:{pool_name}:{target}" if thread_id else ""
             details = self._run_operation(
                 ledger=ledger,
@@ -90,8 +97,23 @@ class UpgradeAgent:
             pools.append(item)
             steps.append(item)
 
+        if not dry_run:
+            self._verify(state, 'after the upgrade')
+
         status = 'DRY_RUN_COMPLETED' if dry_run else 'SUCCEEDED'
         return {'upgrade': {**upgrade, 'dry_run': dry_run, 'status': status, 'steps': steps, 'nodepool_results': pools}}
+
+    @staticmethod
+    def _verify(state: dict[str, Any], stage: str, attempts: int = 10, delay_seconds: int = 30) -> None:
+        """Stop the upgrade if deterministic health checks fail. Pods need time to settle."""
+        for attempt in range(attempts):
+            validation = ValidationAgent().run(state)['validation']
+            if validation['status'] != 'FAIL':
+                return
+            if attempt + 1 < attempts:
+                time.sleep(delay_seconds)
+        failed = ', '.join(c['name'] for c in validation.get('errors', []))
+        raise RuntimeError(f'Health check failed {stage}: {failed}')
 
     @staticmethod
     def _run_operation(

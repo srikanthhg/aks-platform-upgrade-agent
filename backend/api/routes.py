@@ -4,6 +4,7 @@ from api.models import DecisionRequest, StartWorkflowRequest, WorkflowResponse
 from api.security import current_identity, require_api_key
 from services.workflow_service import WorkflowConflictError, WorkflowNotFoundError, WorkflowService
 from tools.audit import read_audit
+from tools.logger import logger
 from tools.markdown import get_report
 
 router = APIRouter()
@@ -28,7 +29,9 @@ def report(thread_id:str,stage:str,actor:str=Depends(require_api_key)):
 def start(request: StartWorkflowRequest, actor: str = Depends(require_api_key)):
     try: return service.start(request.model_dump(), actor)
     except WorkflowConflictError as exc: raise HTTPException(409, str(exc)) from exc
-    except Exception as exc: raise HTTPException(500, str(exc)) from exc
+    except Exception as exc:
+        logger.exception('Unable to start workflow')
+        raise HTTPException(500, 'Unable to start workflow.') from exc
 
 @router.get('/workflows/{thread_id}', response_model=WorkflowResponse)
 def get(thread_id: str, actor: str = Depends(require_api_key)):

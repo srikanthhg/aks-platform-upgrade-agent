@@ -22,7 +22,7 @@ Only low-cardinality route templates and status values are used as metric dimens
 
 - `GET /health`: process liveness only; no dependency calls.
 - `GET /ready`: PostgreSQL readiness check; returns a generic 503 on failure and logs the exception server-side.
-- `GET /diagnostics`: existing non-secret runtime capability summary. Restrict access at the ingress/network layer if exposing deployment details is not acceptable.
+- `GET /diagnostics`: non-secret runtime capability summary. Requires the same authentication as the workflow API.
 
 ## Azure configuration
 

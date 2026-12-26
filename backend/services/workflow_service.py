@@ -12,6 +12,7 @@ from graph.workflow import aks_upgrade_graph
 from services.job_queue import JobQueue
 from services.locks import ClusterLockConflict, ClusterLockStore
 from tools.audit import write_audit
+from tools.teams import TeamsNotifier
 
 
 class WorkflowNotFoundError(RuntimeError):
@@ -158,9 +159,8 @@ class WorkflowService:
         state = current["state"]
         plan_hash = approval_plan_hash(state)
         self.lock_store.refresh(thread_id)
-        self.queue.enqueue(
+        queued = self.queue.enqueue_decision(
             thread_id,
-            "resume",
             {
                 "approved": approved,
                 "operator": operator,
@@ -169,6 +169,8 @@ class WorkflowService:
                 "approved_at": datetime.now(timezone.utc).isoformat() if approved else None,
             },
         )
+        if queued is None:
+            raise WorkflowConflictError("An approval decision is already queued.")
         write_audit(
             "workflow_approval_queued",
             actor=operator,
@@ -218,6 +220,9 @@ class WorkflowService:
     def fail_job(self, job: dict[str, Any], error: str):
         # Failure can occur after Azure accepted a disruptive operation. Retain
         # the cluster lock until an operator has inspected and reconciled state.
+        if job["job_type"] == "resume" and job["payload"].get("approved"):
+            self.lock_store.hold(job["thread_id"])
+        TeamsNotifier().send("AKS workflow failed", "The worker job failed. Check the cluster before retrying.", {"Workflow": job["thread_id"]})
         write_audit(
             "workflow_job_failed",
             actor="worker",
@@ -236,6 +241,10 @@ class WorkflowService:
         safe_terminal_statuses = {"SUCCEEDED", "DRY_RUN_COMPLETED", "REJECTED", "STOPPED"}
         if not response["paused"] and not response["next_nodes"] and response["status"] in safe_terminal_statuses:
             self.lock_store.release(thread_id)
+        state = response.get("state") or {}
+        real = not (state.get("upgrade") or {}).get("dry_run", True)
+        if response["status"] == "FAILED" and real and (state.get("approval") or {}).get("approved"):
+            self.lock_store.hold(thread_id)
 
     def _response(self, thread_id: str, result: dict[str, Any]) -> dict[str, Any]:
         interrupts = [getattr(item, "value", item) for item in result.get("__interrupt__", [])]
