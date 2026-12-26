@@ -282,3 +282,145 @@ variable "aks_user_assigned_identity_ids" {
   type        = list(string)
   default     = []
 }
+
+variable "aks_name" {
+  description = "AKS cluster name."
+  type        = string
+  default     = "aks-upgrade-agent"
+}
+variable "aks_dns_prefix" {
+  description = "AKS DNS prefix."
+  type        = string
+  default     = "aks-upgrade-agent"
+}
+variable "aks_kubernetes_version" {
+  description = "Kubernetes version; null uses the Azure-supported default."
+  type        = string
+  default     = null
+  nullable    = true
+}
+variable "aks_sku_tier" {
+  description = "AKS management tier."
+  type        = string
+  default     = "Standard"
+}
+variable "aks_private_cluster_enabled" {
+  description = "Whether the AKS API server is private."
+  type        = bool
+  default     = true
+}
+variable "aks_local_account_disabled" {
+  description = "Disable local Kubernetes accounts."
+  type        = bool
+  default     = true
+}
+variable "aks_automatic_channel_upgrade" {
+  description = "AKS automatic upgrade channel."
+  type        = string
+  default     = "patch"
+}
+variable "aks_role_based_access_control_enabled" {
+  description = "Enable Kubernetes RBAC."
+  type        = bool
+  default     = true
+}
+variable "aks_entra_rbac_enabled" {
+  description = "Enable Microsoft Entra integration for Kubernetes RBAC."
+  type        = bool
+  default     = true
+}
+variable "aks_azure_rbac_enabled" {
+  description = "Use Azure RBAC for Kubernetes authorization."
+  type        = bool
+  default     = true
+}
+variable "aks_default_node_pool_name" {
+  description = "System node pool name."
+  type        = string
+  default     = "system"
+}
+variable "aks_default_node_pool_vm_size" {
+  description = "System node pool VM size."
+  type        = string
+  default     = "Standard_D2s_v5"
+}
+variable "aks_default_node_pool_node_count" {
+  description = "Initial system node count."
+  type        = number
+  default     = 2
+}
+variable "aks_default_node_pool_enable_auto_scaling" {
+  description = "Enable system node pool autoscaling."
+  type        = bool
+  default     = true
+}
+variable "aks_default_node_pool_min_count" {
+  description = "Minimum system node count."
+  type        = number
+  default     = 2
+}
+variable "aks_default_node_pool_max_count" {
+  description = "Maximum system node count."
+  type        = number
+  default     = 5
+}
+variable "aks_default_node_pool_max_pods" {
+  description = "Maximum pods per system node."
+  type        = number
+  default     = 30
+}
+variable "aks_default_node_pool_os_disk_size_gb" {
+  description = "System node OS disk size in GB."
+  type        = number
+  default     = 128
+}
+variable "aks_default_node_pool_type" {
+  description = "AKS node pool management type."
+  type        = string
+  default     = "VirtualMachineScaleSets"
+}
+variable "aks_temporary_name_for_rotation" {
+  description = "Temporary system node pool name for rotation."
+  type        = string
+  default     = "sysrotate"
+}
+variable "aks_network_plugin" {
+  description = "AKS network plugin."
+  type        = string
+  default     = "azure"
+}
+variable "aks_network_policy" {
+  description = "AKS network policy."
+  type        = string
+  default     = "azure"
+}
+variable "aks_load_balancer_sku" {
+  description = "AKS load balancer SKU."
+  type        = string
+  default     = "standard"
+}
+variable "aks_outbound_type" {
+  description = "AKS outbound routing type."
+  type        = string
+  default     = "loadBalancer"
+}
+variable "aks_oidc_issuer_enabled" {
+  description = "Enable the AKS OIDC issuer."
+  type        = bool
+  default     = true
+}
+variable "aks_workload_identity_enabled" {
+  description = "Enable Microsoft Entra Workload Identity."
+  type        = bool
+  default     = true
+}
+variable "aks_azure_policy_enabled" {
+  description = "Enable Azure Policy for AKS."
+  type        = bool
+  default     = true
+}
+variable "aks_tags" {
+  description = "Tags applied to AKS."
+  type        = map(string)
+  default     = {}
+}
