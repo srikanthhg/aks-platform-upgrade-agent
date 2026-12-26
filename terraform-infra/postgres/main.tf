@@ -7,7 +7,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "this" {
   name                  = var.private_dns_zone_virtual_network_link_name
   private_dns_zone_id   = azurerm_private_dns_zone.this.id
   virtual_network_id    = var.virtual_network_id
-  registration_enabled = false
+  registration_enabled  = false
 }
 
 resource "azurerm_postgresql_flexible_server" "this" {
@@ -17,6 +17,7 @@ resource "azurerm_postgresql_flexible_server" "this" {
 
   dynamic "identity" {
     for_each = var.identity.type == "None" ? [] : [var.identity]
+
     content {
       type         = identity.value.type
       identity_ids = contains(["UserAssigned", "SystemAssigned, UserAssigned"], identity.value.type) ? identity.value.identity_ids : null
