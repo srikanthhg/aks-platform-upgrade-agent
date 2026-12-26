@@ -317,7 +317,7 @@ variable "aks_local_account_disabled" {
   type        = bool
   default     = true
 }
-variable "aks_automatic_channel_upgrade" {
+variable "aks_automatic_upgrade_channel" {
   description = "AKS automatic upgrade channel."
   type        = string
   default     = "patch"
@@ -492,4 +492,15 @@ variable "aks_agent_role_assignment_app_names" {
   description = "Container App names whose system identities may receive the optional AKS roles."
   type        = set(string)
   default     = ["background-worker"]
+}
+
+variable "aks_node_provisioning_mode" {
+  description = "AKS node provisioning mode."
+  type        = string
+  default     = "Manual"
+}
+variable "aks_node_provisioning_default_node_pools" {
+  description = "Whether AKS automatically provisions default node pools."
+  type        = string
+  default     = "None"
 }
