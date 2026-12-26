@@ -32,4 +32,5 @@ data/*
 !data/.gitkeep
 
 
-ignoreimages/
+ignoreimages/**/.terraform/*
+**/.terraform/*
