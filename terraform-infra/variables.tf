@@ -42,7 +42,11 @@ variable "container_secrets" {
 variable "container_apps" {
   description = "Container Apps keyed by app name."
   type = map(object({
-    identity = optional(object({\n      type         = string\n      identity_ids = optional(list(string), [])\n    }), { type = "SystemAssigned", identity_ids = [] })\n    image                        = string
+    identity = optional(object({
+      type         = string
+      identity_ids = optional(list(string), [])
+    }), { type = "SystemAssigned", identity_ids = [] })
+    image                        = string
     cpu                          = string
     memory                       = string
     command                      = optional(list(string), [])
