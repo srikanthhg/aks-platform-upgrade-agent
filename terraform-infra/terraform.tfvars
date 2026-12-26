@@ -9,7 +9,7 @@ container_registry_password_name = "docker-hub-password"
 
 container_apps = {
   frontend-ui = {
-    image  = "srikanthhg/aks-upgrade-agent-frontend:latest"
+    image        = "srikanthhg/aks-upgrade-agent-frontend:latest"
     cpu          = "0.5"
     memory       = "1Gi"
     min_replicas = 0
@@ -38,7 +38,7 @@ container_apps = {
   }
 
   backend-api = {
-    image  = "srikanthhg/aks-upgrade-agent-backend:latest"
+    image        = "srikanthhg/aks-upgrade-agent-backend:latest"
     cpu          = "0.5"
     memory       = "1Gi"
     min_replicas = 1
@@ -64,7 +64,7 @@ container_apps = {
   }
 
   background-worker = {
-    image  = "srikanthhg/aks-upgrade-agent-worker:latest"
+    image        = "srikanthhg/aks-upgrade-agent-worker:latest"
     cpu          = "0.5"
     memory       = "1Gi"
     min_replicas = 1
