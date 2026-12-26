@@ -86,7 +86,9 @@ module "postgres" {
   private_dns_zone_virtual_network_link_name = var.postgres_private_dns_link_name
   virtual_network_id                         = var.virtual_network_id
   postgres_admin_username                    = var.postgres_admin_username
-  postgres_admin_password                    = var.postgres_admin_password\n  postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id\n  entra_administrator                       = var.postgres_entra_administrator
+  postgres_admin_password                    = var.postgres_admin_password
+  postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id
+  entra_administrator                       = var.postgres_entra_administrator
   postgres_storage_mb                        = var.postgres_storage_mb
   postgres_storage_tier                       = var.postgres_storage_tier
   postgres_storage_type                       = var.postgres_storage_type
