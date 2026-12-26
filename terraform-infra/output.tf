@@ -27,3 +27,13 @@ output "aks_oidc_issuer_url" {
   description = "AKS OIDC issuer URL for workload identity federation."
   value       = module.aks.oidc_issuer_url
 }
+
+output "aks_identity_type" {
+  description = "Managed identity mode configured for the AKS control plane."
+  value       = module.aks.identity_type
+}
+
+output "aks_identity_principal_id" {
+  description = "Principal ID for the system-assigned AKS identity; null for user-assigned mode."
+  value       = module.aks.identity_principal_id
+}
