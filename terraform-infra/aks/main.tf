@@ -69,6 +69,11 @@ resource "azurerm_kubernetes_cluster" "this" {
     }
 
     precondition {
+      condition     = !var.default_node_pool_enable_auto_scaling || var.default_node_pool_type == "VirtualMachineScaleSets"
+      error_message = "AKS autoscaling requires the default node pool type to be VirtualMachineScaleSets."
+    }
+
+    precondition {
       condition = (
         var.identity_type == "SystemAssigned" && length(var.identity_ids) == 0
       ) || (
