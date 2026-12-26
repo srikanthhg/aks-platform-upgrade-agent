@@ -424,3 +424,27 @@ variable "aks_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "postgres_app_database" {
+  description = "Database name used by the backend and worker."
+  type        = string
+  default     = "aks_upgrade_agent"
+}
+variable "postgres_app_username" {
+  description = "Database username used by the backend and worker."
+  type        = string
+  default     = "postgres"
+}
+variable "postgres_app_password" {
+  description = "Database password used by the backend and worker; supply securely."
+  type        = string
+  sensitive   = true
+}
+variable "cors_allowed_origins" {
+  description = "Comma-separated browser origins allowed by the backend API."
+  type        = string
+}
+variable "openai_deployment_name" {
+  description = "Azure OpenAI deployment name consumed by the application."
+  type        = string
+}
