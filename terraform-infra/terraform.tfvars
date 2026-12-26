@@ -17,6 +17,7 @@ container_apps = {
       "tenant-id",
       "frontend-client-id",
       "backend-api-scope",
+      "backend-api-host",
     ]
     secret_environment_variables = {
       ENTRA_TENANT_ID = "tenant-id"
