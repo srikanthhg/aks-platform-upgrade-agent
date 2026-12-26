@@ -504,3 +504,18 @@ variable "aks_node_provisioning_default_node_pools" {
   type        = string
   default     = "None"
 }
+
+variable "container_app_environment_infrastructure_subnet_id" {
+  description = "Dedicated delegated subnet ID in the VNet used to reach private PostgreSQL and AKS endpoints."
+  type        = string
+}
+variable "container_app_environment_internal_load_balancer_enabled" {
+  description = "Whether the Container Apps environment has only an internal load balancer. Keep false when the frontend must be internet-facing."
+  type        = bool
+  default     = false
+}
+variable "container_app_environment_zone_redundancy_enabled" {
+  description = "Enable zone redundancy for the Container Apps environment where supported."
+  type        = bool
+  default     = false
+}
