@@ -4,22 +4,22 @@ resource "azurerm_kubernetes_cluster" "this" {
   resource_group_name = var.resource_group_name
   dns_prefix          = var.dns_prefix
 
-  kubernetes_version        = var.kubernetes_version
-  sku_tier                  = var.sku_tier
-  private_cluster_enabled   = var.private_cluster_enabled
-  local_account_disabled    = var.local_account_disabled
-  automatic_upgrade_channel  = var.automatic_upgrade_channel
+  kubernetes_version         = var.kubernetes_version
+  sku_tier                   = var.sku_tier
+  private_cluster_enabled    = var.private_cluster_enabled
+  local_account_disabled     = var.local_account_disabled
+  automatic_upgrade_channel = var.automatic_upgrade_channel
 
   node_provisioning_profile {
-    mode                = var.node_provisioning_mode
-    default_node_pools  = var.node_provisioning_default_node_pools
+    mode               = var.node_provisioning_mode
+    default_node_pools = var.node_provisioning_default_node_pools
   }
 
   default_node_pool {
     name                         = var.default_node_pool_name
     vm_size                      = var.default_node_pool_vm_size
     node_count                   = var.default_node_pool_node_count
-    auto_scaling_enabled          = var.default_node_pool_enable_auto_scaling
+    auto_scaling_enabled         = var.default_node_pool_enable_auto_scaling
     min_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_min_count : null
     max_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_max_count : null
     max_pods                     = var.default_node_pool_max_pods
@@ -38,10 +38,11 @@ resource "azurerm_kubernetes_cluster" "this" {
 
   dynamic "azure_active_directory_role_based_access_control" {
     for_each = var.azure_active_directory_role_based_access_control_enabled ? [true] : []
+
     content {
-      azure_rbac_enabled     = var.azure_rbac_enabled
-      admin_group_object_ids = var.azure_active_directory_role_based_access_control_admin_group_object_ids
-      tenant_id              = var.azure_active_directory_role_based_access_control_tenant_id
+      azure_rbac_enabled      = var.azure_rbac_enabled
+      admin_group_object_ids  = var.azure_active_directory_role_based_access_control_admin_group_object_ids
+      tenant_id               = var.azure_active_directory_role_based_access_control_tenant_id
     }
   }
 
@@ -81,6 +82,11 @@ resource "azurerm_kubernetes_cluster" "this" {
     precondition {
       condition     = !var.azure_rbac_enabled || (var.role_based_access_control_enabled && var.azure_active_directory_role_based_access_control_enabled)
       error_message = "Azure RBAC requires Kubernetes RBAC and the Microsoft Entra RBAC integration block to be enabled."
+    }
+
+    precondition {
+      condition     = !var.local_account_disabled || (var.role_based_access_control_enabled && var.azure_active_directory_role_based_access_control_enabled)
+      error_message = "Disabling local accounts requires Kubernetes RBAC and Microsoft Entra integration."
     }
 
     precondition {
