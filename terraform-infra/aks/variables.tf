@@ -64,6 +64,28 @@ variable "vnet_subnet_id" {
   type        = string
 }
 
+variable "identity_type" {
+  description = "Managed identity mode for the AKS control plane: SystemAssigned or UserAssigned."
+  type        = string
+  default     = "SystemAssigned"
+
+  validation {
+    condition     = contains(["SystemAssigned", "UserAssigned"], var.identity_type)
+    error_message = "identity_type must be either SystemAssigned or UserAssigned."
+  }
+}
+
+variable "identity_ids" {
+  description = "User-assigned managed identity resource IDs. Required only when identity_type is UserAssigned."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.identity_ids : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.ManagedIdentity/userAssignedIdentities/[^/]+$", id))])
+    error_message = "Each identity_ids entry must be a valid user-assigned managed identity resource ID."
+  }
+}
+
 variable "default_node_pool_name" {
   description = "Name of the system node pool."
   type        = string
