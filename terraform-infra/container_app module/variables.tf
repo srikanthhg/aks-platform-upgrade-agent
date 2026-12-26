@@ -16,7 +16,10 @@ variable "container_app_name" {
 variable "app" {
   description = "Configuration for this Container App."
   type = object({
-    image                        = string\n    revision_mode                = optional(string, "Single")\n    min_replicas                 = optional(number, 0)\n    max_replicas                 = optional(number, 10)
+    image                        = string
+    revision_mode                = optional(string, "Single")
+    min_replicas                 = optional(number, 0)
+    max_replicas                 = optional(number, 10)
     cpu                          = string
     memory                       = string
     command                      = optional(list(string), [])
@@ -33,11 +36,15 @@ variable "app" {
   })
 
   validation {
-    condition = var.app.ingress == null || (
-      contains(["auto", "http", "http2", "tcp"], var.app.ingress.transport) &&
-      (var.app.ingress.transport != "tcp" || var.app.ingress.exposed_port != null)
+    condition = (
+      var.app.ingress == null || (
+        contains(["auto", "http", "http2", "tcp"], var.app.ingress.transport) &&
+        (var.app.ingress.transport != "tcp" || var.app.ingress.exposed_port != null)
+      )
+    ) && contains(["Single", "Multiple"], var.app.revision_mode) && (
+      var.app.min_replicas >= 0 && var.app.max_replicas >= var.app.min_replicas
     )
-    error_message = "Ingress transport must be auto, http, http2, or tcp. For tcp transport, set exposed_port."
+    error_message = "Ingress, revision mode, or replica settings are invalid."
   }
 }
 
