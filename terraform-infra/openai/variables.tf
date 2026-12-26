@@ -100,6 +100,10 @@ variable "deployments" {
     capacity      = number
   }))
   default = {}
+  validation {
+    condition     = alltrue([for deployment in values(var.deployments) : deployment.capacity > 0])
+    error_message = "Every OpenAI deployment capacity must be greater than zero."
+  }
 }
 
 variable "tags" {
