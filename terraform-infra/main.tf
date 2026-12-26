@@ -40,7 +40,7 @@ module "container_apps" {
       secret_name => var.container_secrets[secret_name]
     },
     contains(["backend-api", "background-worker"], each.key) ? {
-      "postgres-password" = var.postgres_app_password
+      "postgres-password" = coalesce(var.postgres_app_password, var.postgres_admin_password)
     } : {}
   )
 }
@@ -51,7 +51,8 @@ module "postgres" {
   resource_group_name = var.resource_group_name
   location            = var.location
 
-  postgres_server_name                       = var.postgres_server_name\n  application_database_name                  = var.postgres_app_database
+  postgres_server_name                       = var.postgres_server_name
+  application_database_name                  = var.postgres_app_database
   postgres_version                           = var.postgres_version
   delegated_subnet_id                        = var.postgres_delegated_subnet_id
   private_dns_zone_name                      = var.postgres_private_dns_zone_name
