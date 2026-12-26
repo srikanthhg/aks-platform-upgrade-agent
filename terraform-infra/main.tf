@@ -64,6 +64,7 @@ module "container_apps" {
     {
       for secret_name in each.value.secret_names :
       secret_name => var.container_secrets[secret_name]
+      if !(var.container_registry_identity != null && secret_name == "docker-hub-password")
     },
     contains(["backend-api", "background-worker"], each.key) && var.postgres_app_auth_mode == "password" ? {
       "postgres-password" = coalesce(var.postgres_app_password, var.postgres_admin_password)
