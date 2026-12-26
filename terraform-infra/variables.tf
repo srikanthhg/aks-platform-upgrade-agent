@@ -69,3 +69,8 @@ variable "container_apps" {
     error_message = "Ingress transport must be auto, http, http2, or tcp. For tcp transport, set exposed_port."
   }
 }
+ 
+variable "aks_subnet_id" {
+  description = "Resource ID of an existing subnet dedicated to AKS nodes."
+  type        = string
+}
