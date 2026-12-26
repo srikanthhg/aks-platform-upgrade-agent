@@ -16,7 +16,7 @@ variable "container_app_name" {
 variable "app" {
   description = "Configuration for this Container App."
   type = object({
-    image                        = string
+    image                        = string\n    revision_mode                = optional(string, "Single")\n    min_replicas                 = optional(number, 0)\n    max_replicas                 = optional(number, 10)
     cpu                          = string
     memory                       = string
     command                      = optional(list(string), [])
@@ -53,13 +53,24 @@ variable "container_registry_server" {
 }
 
 variable "container_registry_username" {
-  description = "The username for the container registry."
+  description = "The username for the container registry when using username/password authentication."
   type        = string
+  default     = null
+  nullable    = true
 }
 
 variable "container_registry_password_name" {
   description = "The name of the secret containing the container registry password."
   type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "container_registry_identity" {
+  description = "System identity or user-assigned identity resource ID used for registry authentication. Null selects username/password authentication."
+  type        = string
+  default     = null
+  nullable    = true
 }
 variable "identity" {
   description = "Container App managed identity configuration."
