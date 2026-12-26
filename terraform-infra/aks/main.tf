@@ -34,7 +34,7 @@ resource "azurerm_kubernetes_cluster" "this" {
   dynamic "azure_active_directory_role_based_access_control" {
     for_each = var.azure_active_directory_role_based_access_control_enabled ? [true] : []
     content {
-      azure_rbac_enabled = var.azure_rbac_enabled
+      azure_rbac_enabled     = var.azure_rbac_enabled\n      admin_group_object_ids = var.azure_active_directory_role_based_access_control_admin_group_object_ids\n      tenant_id              = var.azure_active_directory_role_based_access_control_tenant_id
     }
   }
 
