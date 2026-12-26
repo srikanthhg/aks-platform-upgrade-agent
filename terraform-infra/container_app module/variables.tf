@@ -41,7 +41,7 @@ variable "app" {
         contains(["auto", "http", "http2", "tcp"], var.app.ingress.transport) &&
         (var.app.ingress.transport != "tcp" || var.app.ingress.exposed_port != null)
       )
-    ) && contains(["Single", "Multiple"], var.app.revision_mode) && (
+      ) && contains(["Single", "Multiple"], var.app.revision_mode) && (
       var.app.min_replicas >= 0 && var.app.max_replicas >= var.app.min_replicas
     )
     error_message = "Ingress, revision mode, or replica settings are invalid."
