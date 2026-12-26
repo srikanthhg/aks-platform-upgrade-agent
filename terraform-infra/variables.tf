@@ -561,7 +561,7 @@ variable "postgres_app_auth_mode" {
   default     = "password"
   validation {
     condition = contains(["password", "managed_identity"], var.postgres_app_auth_mode) && (
-      var.postgres_app_auth_mode == "password" ? var.postgres_password_auth_enabled : var.postgres_active_directory_auth_enabled
+      var.postgres_app_auth_mode == "password" ? (var.postgres_password_auth_enabled && var.postgres_admin_password != null) : var.postgres_active_directory_auth_enabled
     )
     error_message = "Use password mode only when PostgreSQL password auth is enabled, or managed_identity only when Entra auth is enabled."
   }
