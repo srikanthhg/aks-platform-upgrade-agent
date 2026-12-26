@@ -53,7 +53,7 @@ variable "automatic_upgrade_channel" {
   default     = "patch"
   validation {
     condition     = contains(["patch", "stable", "rapid", "node-image"], var.automatic_upgrade_channel)
-    error_message = "automatic_upgrade_channel must patch, stable, rapid, node-image, or none."
+    error_message = "automatic_upgrade_channel must be patch, stable, rapid, or node-image."
   }
 }
 
