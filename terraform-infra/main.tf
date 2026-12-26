@@ -28,11 +28,11 @@ module "container_apps" {
         POSTGRES_PORT            = "5432"
         POSTGRES_DB              = var.postgres_app_database
         POSTGRES_USER            = var.postgres_app_username
-        POSTGRES_AUTH_MODE       = "password"
+        POSTGRES_AUTH_MODE       = var.postgres_app_auth_mode
         POSTGRES_SSLMODE         = "require"
         AZURE_OPENAI_ENDPOINT    = module.openai.endpoint
         AZURE_OPENAI_DEPLOYMENT  = var.openai_deployment_name
-        AZURE_OPENAI_AUTH_MODE   = "managed_identity"
+        AZURE_OPENAI_AUTH_MODE   = var.openai_auth_mode
         AZURE_SUBSCRIPTION_ID    = var.azure_subscription_id
         ALLOW_REAL_UPGRADES      = "false"
         DEFAULT_DRY_RUN          = "true"
@@ -43,11 +43,13 @@ module "container_apps" {
     )
     secret_environment_variables = merge(
       each.value.secret_environment_variables,
-      contains(["backend-api", "background-worker"], each.key) ? { POSTGRES_PASSWORD = "postgres-password" } : {}
+      contains(["backend-api", "background-worker"], each.key) && var.postgres_app_auth_mode == "password" ? { POSTGRES_PASSWORD = "postgres-password" } : {},
+      contains(["backend-api", "background-worker"], each.key) && var.openai_auth_mode == "api_key" ? { AZURE_OPENAI_API_KEY = "azure-openai-api-key" } : {}
     )
     secret_names = setunion(
       each.value.secret_names,
-      contains(["backend-api", "background-worker"], each.key) ? ["postgres-password"] : []
+      contains(["backend-api", "background-worker"], each.key) && var.postgres_app_auth_mode == "password" ? ["postgres-password"] : [],
+      contains(["backend-api", "background-worker"], each.key) && var.openai_auth_mode == "api_key" ? ["azure-openai-api-key"] : []
     )
   })
 
@@ -61,8 +63,11 @@ module "container_apps" {
       for secret_name in each.value.secret_names :
       secret_name => var.container_secrets[secret_name]
     },
-    contains(["backend-api", "background-worker"], each.key) ? {
+    contains(["backend-api", "background-worker"], each.key) && var.postgres_app_auth_mode == "password" ? {
       "postgres-password" = coalesce(var.postgres_app_password, var.postgres_admin_password)
+    } : {},
+    contains(["backend-api", "background-worker"], each.key) && var.openai_auth_mode == "api_key" ? {
+      "azure-openai-api-key" = var.container_secrets["azure-openai-api-key"]
     } : {}
   )
 }
@@ -81,7 +86,7 @@ module "postgres" {
   private_dns_zone_virtual_network_link_name = var.postgres_private_dns_link_name
   virtual_network_id                         = var.virtual_network_id
   postgres_admin_username                    = var.postgres_admin_username
-  postgres_admin_password                    = var.postgres_admin_password
+  postgres_admin_password                    = var.postgres_admin_password\n  postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id\n  entra_administrator                       = var.postgres_entra_administrator
   postgres_storage_mb                        = var.postgres_storage_mb
   postgres_storage_tier                       = var.postgres_storage_tier
   postgres_storage_type                       = var.postgres_storage_type
@@ -172,7 +177,7 @@ module "aks" {
 resource "azurerm_role_assignment" "openai_user" {
   for_each = {
     for name, app in var.container_apps : name => app
-    if contains(["backend-api", "background-worker"], name) && app.identity.type == "SystemAssigned"
+    if contains(["backend-api", "background-worker"], name) && app.identity.type == "SystemAssigned" && var.openai_auth_mode == "managed_identity"
   }
 
   scope                = module.openai.id
