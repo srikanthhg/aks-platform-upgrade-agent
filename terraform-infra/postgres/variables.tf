@@ -46,6 +46,8 @@ variable "virtual_network_id" {
 variable "postgres_admin_username" {
   description = "PostgreSQL administrator username. Required when password authentication is enabled."
   type        = string
+  default     = null
+  nullable    = true
 }
 
 variable "postgres_admin_password" {
@@ -54,6 +56,28 @@ variable "postgres_admin_password" {
   sensitive   = true
   default     = null
   nullable    = true
+}
+
+variable "postgres_active_directory_tenant_id" {
+  description = "Microsoft Entra tenant ID used for PostgreSQL authentication."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "entra_administrator" {
+  description = "Microsoft Entra user, group, or service principal configured as the PostgreSQL Entra administrator."
+  type = object({
+    object_id      = string
+    principal_name = string
+    principal_type = string
+  })
+  default  = null
+  nullable = true
+  validation {
+    condition     = var.entra_administrator == null || contains(["Group", "ServicePrincipal", "User"], var.entra_administrator.principal_type)
+    error_message = "PostgreSQL Entra administrator principal_type must be Group, ServicePrincipal, or User."
+  }
 }
 
 variable "postgres_server_name" {
