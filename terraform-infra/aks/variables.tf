@@ -47,13 +47,13 @@ variable "local_account_disabled" {
   default     = true
 }
 
-variable "automatic_channel_upgrade" {
+variable "automatic_upgrade_channel" {
   description = "AKS automatic upgrade channel."
   type        = string
   default     = "patch"
   validation {
-    condition     = contains(["patch", "stable", "rapid", "node-image", "none"], var.automatic_channel_upgrade)
-    error_message = "automatic_channel_upgrade must be patch, stable, rapid, node-image, or none."
+    condition     = contains(["patch", "stable", "rapid", "node-image"], var.automatic_upgrade_channel)
+    error_message = "automatic_upgrade_channel must patch, stable, rapid, node-image, or none."
   }
 }
 
@@ -234,4 +234,24 @@ variable "azure_active_directory_role_based_access_control_tenant_id" {
   type        = string
   default     = null
   nullable    = true
+}
+
+variable "node_provisioning_mode" {
+  description = "AKS node provisioning mode."
+  type        = string
+  default     = "Manual"
+  validation {
+    condition     = contains(["Auto", "Manual"], var.node_provisioning_mode)
+    error_message = "node_provisioning_mode must be Auto or Manual."
+  }
+}
+
+variable "node_provisioning_default_node_pools" {
+  description = "Whether AKS should automatically provision default node pools."
+  type        = string
+  default     = "None"
+  validation {
+    condition     = contains(["Auto", "None"], var.node_provisioning_default_node_pools)
+    error_message = "node_provisioning_default_node_pools must be Auto or None."
+  }
 }
