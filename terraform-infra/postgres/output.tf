@@ -15,7 +15,7 @@ output "private_dns_zone_id" {
 
 output "private_endpoint_id" {
   description = "PostgreSQL private endpoint resource ID, when enabled."
-  value       = try(azurerm_private_endpoint.this[0].id, null)
+  value       = module.private_endpoint.id
 }
 
 output "application_database_name" {
