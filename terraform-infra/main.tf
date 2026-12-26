@@ -16,11 +16,11 @@ module "container_apps" {
   for_each = var.container_apps
   source   = "./container_app module"
 
-  resource_group_name          = var.resource_group_name
-  container_app_environment_id = azurerm_container_app_environment.shared.id
-  container_app_name            = each.key
+  resource_group_name              = var.resource_group_name
+  container_app_environment_id     = azurerm_container_app_environment.shared.id
+  container_app_name               = each.key
 
-  app = merge(each.value, {
+  app                              = merge(each.value, {
     environment_variables = merge(
       each.value.environment_variables,
       contains(["backend-api", "background-worker"], each.key) ? {
@@ -59,7 +59,7 @@ module "container_apps" {
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
 
-  secrets = merge(
+  secrets                          = merge(
     {
       for secret_name in each.value.secret_names :
       secret_name => var.container_secrets[secret_name]
@@ -76,38 +76,38 @@ module "container_apps" {
 module "postgres" {
   source = "./postgres"
 
-  resource_group_name                       = var.resource_group_name
-  location                                  = var.location
-  postgres_server_name                      = var.postgres_server_name
-  application_database_name                 = var.postgres_app_database
-  postgres_version                          = var.postgres_version
-  delegated_subnet_id                       = var.postgres_delegated_subnet_id
-  private_dns_zone_name                     = var.postgres_private_dns_zone_name
+  resource_group_name                        = var.resource_group_name
+  location                                   = var.location
+  postgres_server_name                       = var.postgres_server_name
+  application_database_name                  = var.postgres_app_database
+  postgres_version                           = var.postgres_version
+  delegated_subnet_id                        = var.postgres_delegated_subnet_id
+  private_dns_zone_name                      = var.postgres_private_dns_zone_name
   private_dns_zone_virtual_network_link_name = var.postgres_private_dns_link_name
-  virtual_network_id                        = var.virtual_network_id
-  postgres_admin_username                   = var.postgres_admin_username
-  postgres_admin_password                   = var.postgres_admin_password
-  postgres_active_directory_tenant_id       = var.postgres_active_directory_tenant_id
-  entra_administrator                       = var.postgres_entra_administrator
-  postgres_storage_mb                       = var.postgres_storage_mb
+  virtual_network_id                         = var.virtual_network_id
+  postgres_admin_username                    = var.postgres_admin_username
+  postgres_admin_password                    = var.postgres_admin_password
+  postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id
+  entra_administrator                        = var.postgres_entra_administrator
+  postgres_storage_mb                        = var.postgres_storage_mb
   postgres_storage_tier                      = var.postgres_storage_tier
   postgres_storage_type                      = var.postgres_storage_type
   postgres_backup_retention_days             = var.postgres_backup_retention_days
   postgres_sku_name                          = var.postgres_sku_name
   postgres_zone                              = var.postgres_zone
   postgres_public_network_access_enabled     = var.postgres_public_network_access_enabled
-  postgres_active_directory_auth_enabled    = var.postgres_active_directory_auth_enabled
+  postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
-  identity                                  = var.postgres_identity
+  identity                                   = var.postgres_identity
 
-  enable_private_endpoint         = var.postgres_enable_private_endpoint
-  private_endpoint_name           = var.postgres_private_endpoint_name
-  pe_subnet_id                    = var.private_endpoint_subnet_id
-  private_service_connection_name = var.postgres_private_service_connection_name
-  subresource_names               = var.postgres_private_subresource_names
-  postgres_dns_zone_group_name    = var.postgres_dns_zone_group_name
-  is_manual_connection            = var.postgres_private_connection_manual
-  tags                            = var.postgres_tags
+  enable_private_endpoint                    = var.postgres_enable_private_endpoint
+  private_endpoint_name                      = var.postgres_private_endpoint_name
+  pe_subnet_id                               = var.private_endpoint_subnet_id
+  private_service_connection_name            = var.postgres_private_service_connection_name
+  subresource_names                          = var.postgres_private_subresource_names
+  postgres_dns_zone_group_name               = var.postgres_dns_zone_group_name
+  is_manual_connection                       = var.postgres_private_connection_manual
+  tags                                       = var.postgres_tags
 }
 
 module "openai" {
@@ -131,43 +131,43 @@ module "openai" {
 module "aks" {
   source = "./aks"
 
-  resource_group_name                                                = var.resource_group_name
-  location                                                           = var.location
-  name                                                               = var.aks_name
-  dns_prefix                                                         = var.aks_dns_prefix
-  vnet_subnet_id                                                     = var.aks_subnet_id
-  identity_type                                                      = var.aks_identity_type
-  identity_ids                                                       = var.aks_user_assigned_identity_ids
-  kubernetes_version                                                 = var.aks_kubernetes_version
-  node_provisioning_mode                                             = var.aks_node_provisioning_mode
-  node_provisioning_default_node_pools                               = var.aks_node_provisioning_default_node_pools
-  sku_tier                                                           = var.aks_sku_tier
-  private_cluster_enabled                                            = var.aks_private_cluster_enabled
-  local_account_disabled                                             = var.aks_local_account_disabled
-  automatic_upgrade_channel                                          = var.aks_automatic_upgrade_channel
-  role_based_access_control_enabled                                  = var.aks_role_based_access_control_enabled
-  azure_active_directory_role_based_access_control_enabled           = var.aks_entra_rbac_enabled
-  azure_rbac_enabled                                                 = var.aks_azure_rbac_enabled
+  resource_group_name                                                     = var.resource_group_name
+  location                                                                = var.location
+  name                                                                    = var.aks_name
+  dns_prefix                                                              = var.aks_dns_prefix
+  vnet_subnet_id                                                          = var.aks_subnet_id
+  identity_type                                                           = var.aks_identity_type
+  identity_ids                                                            = var.aks_user_assigned_identity_ids
+  kubernetes_version                                                      = var.aks_kubernetes_version
+  node_provisioning_mode                                                  = var.aks_node_provisioning_mode
+  node_provisioning_default_node_pools                                    = var.aks_node_provisioning_default_node_pools
+  sku_tier                                                                = var.aks_sku_tier
+  private_cluster_enabled                                                 = var.aks_private_cluster_enabled
+  local_account_disabled                                                  = var.aks_local_account_disabled
+  automatic_upgrade_channel                                               = var.aks_automatic_upgrade_channel
+  role_based_access_control_enabled                                       = var.aks_role_based_access_control_enabled
+  azure_active_directory_role_based_access_control_enabled                = var.aks_entra_rbac_enabled
+  azure_rbac_enabled                                                      = var.aks_azure_rbac_enabled
   azure_active_directory_role_based_access_control_admin_group_object_ids = var.aks_entra_admin_group_object_ids
-  azure_active_directory_role_based_access_control_tenant_id        = var.aks_entra_tenant_id
-  default_node_pool_name                                             = var.aks_default_node_pool_name
-  default_node_pool_vm_size                                          = var.aks_default_node_pool_vm_size
-  default_node_pool_node_count                                       = var.aks_default_node_pool_node_count
-  default_node_pool_enable_auto_scaling                              = var.aks_default_node_pool_enable_auto_scaling
-  default_node_pool_min_count                                        = var.aks_default_node_pool_min_count
-  default_node_pool_max_count                                        = var.aks_default_node_pool_max_count
-  default_node_pool_max_pods                                         = var.aks_default_node_pool_max_pods
-  default_node_pool_os_disk_size_gb                                  = var.aks_default_node_pool_os_disk_size_gb
-  default_node_pool_type                                             = var.aks_default_node_pool_type
-  temporary_name_for_rotation                                        = var.aks_temporary_name_for_rotation
-  network_plugin                                                     = var.aks_network_plugin
-  network_policy                                                     = var.aks_network_policy
-  load_balancer_sku                                                  = var.aks_load_balancer_sku
-  outbound_type                                                      = var.aks_outbound_type
-  oidc_issuer_enabled                                                = var.aks_oidc_issuer_enabled
-  workload_identity_enabled                                          = var.aks_workload_identity_enabled
-  azure_policy_enabled                                               = var.aks_azure_policy_enabled
-  tags                                                               = var.aks_tags
+  azure_active_directory_role_based_access_control_tenant_id              = var.aks_entra_tenant_id
+  default_node_pool_name                                                  = var.aks_default_node_pool_name
+  default_node_pool_vm_size                                               = var.aks_default_node_pool_vm_size
+  default_node_pool_node_count                                            = var.aks_default_node_pool_node_count
+  default_node_pool_enable_auto_scaling                                   = var.aks_default_node_pool_enable_auto_scaling
+  default_node_pool_min_count                                             = var.aks_default_node_pool_min_count
+  default_node_pool_max_count                                             = var.aks_default_node_pool_max_count
+  default_node_pool_max_pods                                              = var.aks_default_node_pool_max_pods
+  default_node_pool_os_disk_size_gb                                       = var.aks_default_node_pool_os_disk_size_gb
+  default_node_pool_type                                                  = var.aks_default_node_pool_type
+  temporary_name_for_rotation                                             = var.aks_temporary_name_for_rotation
+  network_plugin                                                          = var.aks_network_plugin
+  network_policy                                                          = var.aks_network_policy
+  load_balancer_sku                                                       = var.aks_load_balancer_sku
+  outbound_type                                                           = var.aks_outbound_type
+  oidc_issuer_enabled                                                     = var.aks_oidc_issuer_enabled
+  workload_identity_enabled                                               = var.aks_workload_identity_enabled
+  azure_policy_enabled                                                    = var.aks_azure_policy_enabled
+  tags                                                                    = var.aks_tags
 }
 
 resource "azurerm_role_assignment" "openai_user" {
