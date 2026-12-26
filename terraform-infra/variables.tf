@@ -453,3 +453,9 @@ variable "openai_deployment_name" {
   description = "Azure OpenAI deployment name consumed by the application."
   type        = string
 }
+
+variable "openai_consumer_role_definition_name" {
+  description = "Azure role assigned to Container App system identities for model inference."
+  type        = string
+  default     = "Cognitive Services OpenAI User"
+}
