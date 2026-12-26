@@ -51,29 +51,18 @@ resource "azurerm_postgresql_flexible_server" "this" {
   }
 }
 
-resource "azurerm_private_endpoint" "this" {
-  count               = var.enable_private_endpoint ? 1 : 0
-  name                = var.private_endpoint_name
-  resource_group_name = var.resource_group_name
-  location            = var.location
-  subnet_id           = var.pe_subnet_id
+module "private_endpoint" {
+  source = "../private-endpoint"
 
-  private_service_connection {
-    name                           = var.private_service_connection_name
-    private_connection_resource_id = azurerm_postgresql_flexible_server.this.id
-    is_manual_connection           = var.is_manual_connection
-    subresource_names              = var.subresource_names
-  }
-
-  private_dns_zone_group {
-    name                 = var.postgres_dns_zone_group_name
-    private_dns_zone_ids = [azurerm_private_dns_zone.this.id]
-  }
-}
-
-resource "azurerm_postgresql_flexible_server_database" "application" {
-  name      = var.application_database_name
-  server_id = azurerm_postgresql_flexible_server.this.id
-  charset   = "UTF8"
-  collation = "en_US.utf8"
+  enabled                         = var.enable_private_endpoint
+  resource_group_name             = var.resource_group_name
+  location                        = var.location
+  subnet_id                       = var.pe_subnet_id
+  private_connection_resource_id  = azurerm_postgresql_flexible_server.this.id
+  private_endpoint_name           = var.private_endpoint_name
+  private_service_connection_name = var.private_service_connection_name
+  subresource_names               = var.subresource_names
+  is_manual_connection            = var.is_manual_connection
+  private_dns_zone_group_name     = var.postgres_dns_zone_group_name
+  private_dns_zone_ids            = [azurerm_private_dns_zone.this.id]
 }
