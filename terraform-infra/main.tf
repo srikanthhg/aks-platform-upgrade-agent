@@ -10,6 +10,10 @@ module "aks" {
   # Existing dedicated subnet for AKS nodes; provide its ID in terraform.tfvars.
   vnet_subnet_id = var.aks_subnet_id
 
+  # Consumers can select SystemAssigned or UserAssigned in the root variables.
+  identity_type = var.aks_identity_type
+  identity_ids  = var.aks_user_assigned_identity_ids
+
   private_cluster_enabled = true
   local_account_disabled  = true
   sku_tier                = "Standard"
@@ -81,7 +85,7 @@ module "postgres" {
   postgres_storage_mb = "32768"
   postgres_sku_name = "GP_Standard_D2ds_v6"
   identity = {
-    type = "SystemAssigned"  
+    type = "SystemAssigned"
   }
 
   private_endpoint_name = "myPostgresEndpoint"
@@ -96,7 +100,7 @@ module "postgres" {
 
 module "openai" {
   source = "./openai"
-  
+
   resource_group_name = var.resource_group_name
   location = var.location
 
