@@ -1,4 +1,4 @@
-resource "azurerm_container_app" "module" {
+resource "azurerm_container_app" "module" {\n  dynamic "identity" {\n    for_each = var.identity.type == "None" ? [] : [var.identity]\n    content {\n      type         = identity.value.type\n      identity_ids = contains(["UserAssigned", "SystemAssigned, UserAssigned"], identity.value.type) ? identity.value.identity_ids : null\n    }\n  }
   resource_group_name          = var.resource_group_name
   name                         = var.container_app_name
   container_app_environment_id = var.container_app_environment_id
