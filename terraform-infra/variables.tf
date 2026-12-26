@@ -1,46 +1,46 @@
 variable "resource_group_name" {
-  description = "The name of the resource group in which to create the container app."
+  description = "Resource group in which to create the platform resources."
   type        = string
 }
 
 variable "location" {
-  description = "The Azure region in which to create the Container Apps environment."
+  description = "Azure region for platform resources."
   type        = string
-  default     = "eastus"
 }
 
 variable "container_app_environment_name" {
-  description = "The shared Container Apps environment name."
+  description = "Shared Container Apps environment name."
   type        = string
-  default     = "my-container-agent-env"
 }
 
 variable "container_registry_server" {
-  description = "The container registry server."
+  description = "Container registry server."
   type        = string
-  default     = "docker.io"
 }
 
 variable "container_registry_username" {
-  description = "The container registry username."
+  description = "Container registry username."
   type        = string
-  default     = "srikanthhg"
+  default     = null
+  nullable    = true
 }
 
 variable "container_registry_password_name" {
-  description = "The secret name containing the registry password."
+  description = "Container App secret name containing the registry password."
   type        = string
-  default     = "docker-hub-password"
+  default     = null
+  nullable    = true
 }
 
 variable "container_secrets" {
-  description = "Secret values to add to each Container App."
+  description = "Secret values to add to Container Apps. Supply values through a secure variable source."
   type        = map(string)
   sensitive   = true
+  default     = {}
 }
 
 variable "container_apps" {
-  description = "Container Apps keyed by app name, with independent image, sizing, environment, and ingress settings."
+  description = "Container Apps keyed by app name."
   type = map(object({
     image                        = string
     cpu                          = string
@@ -52,12 +52,11 @@ variable "container_apps" {
     ingress = optional(object({
       target_port      = number
       external_enabled = bool
-      transport        = optional(string, "auto") # Valid values: auto, http, http2, tcp.
+      transport        = optional(string, "auto")
       exposed_port     = optional(number)
       traffic_weight   = optional(number, 100)
     }))
   }))
-
   validation {
     condition = alltrue([
       for app in values(var.container_apps) :
@@ -66,33 +65,220 @@ variable "container_apps" {
         (app.ingress.transport != "tcp" || app.ingress.exposed_port != null)
       )
     ])
-    error_message = "Ingress transport must be auto, http, http2, or tcp. For tcp transport, set exposed_port."
+    error_message = "Ingress transport must be auto, http, http2, or tcp. For TCP, set exposed_port."
   }
+}
+
+variable "postgres_server_name" {
+  description = "PostgreSQL Flexible Server name."
+  type        = string
+}
+variable "postgres_version" {
+  description = "PostgreSQL engine major version."
+  type        = string
+}
+variable "postgres_delegated_subnet_id" {
+  description = "Delegated subnet ID for VNet-integrated PostgreSQL; use null when private endpoint mode is selected."
+  type        = string
+  default     = null
+  nullable    = true
+}
+variable "postgres_private_dns_zone_name" {
+  description = "Fully qualified private DNS zone name for PostgreSQL networking."
+  type        = string
+}
+variable "postgres_private_dns_link_name" {
+  description = "Name of the PostgreSQL private DNS zone VNet link."
+  type        = string
+}
+variable "virtual_network_id" {
+  description = "VNet resource ID linked to the PostgreSQL private DNS zone."
+  type        = string
+}
+variable "postgres_admin_username" {
+  description = "PostgreSQL administrator username."
+  type        = string
+}
+variable "postgres_admin_password" {
+  description = "PostgreSQL administrator password; pass securely and do not commit it."
+  type        = string
+  sensitive   = true
+}
+variable "postgres_storage_mb" {
+  description = "PostgreSQL allocated storage in MB."
+  type        = number
+  default     = 32768
+}
+variable "postgres_storage_tier" {
+  description = "PostgreSQL storage tier."
+  type        = string
+  default     = "P6"
+}
+variable "postgres_storage_type" {
+  description = "PostgreSQL storage type."
+  type        = string
+  default     = "Premium_LRS"
+}
+variable "postgres_backup_retention_days" {
+  description = "PostgreSQL backup retention days."
+  type        = number
+  default     = 7
+}
+variable "postgres_sku_name" {
+  description = "PostgreSQL Flexible Server SKU."
+  type        = string
+}
+variable "postgres_zone" {
+  description = "PostgreSQL availability zone; null allows Azure to select."
+  type        = string
+  default     = null
+  nullable    = true
+}
+variable "postgres_public_network_access_enabled" {
+  description = "Enable public network access to PostgreSQL."
+  type        = bool
+  default     = false
+}
+variable "postgres_active_directory_auth_enabled" {
+  description = "Enable Microsoft Entra authentication for PostgreSQL."
+  type        = bool
+  default     = true
+}
+variable "postgres_password_auth_enabled" {
+  description = "Enable PostgreSQL password authentication."
+  type        = bool
+  default     = true
+}
+variable "postgres_identity" {
+  description = "PostgreSQL server managed identity selection."
+  type = object({
+    type         = string
+    identity_ids = optional(list(string), [])
+  })
+  default = {
+    type         = "SystemAssigned"
+    identity_ids = []
+  }
+}
+variable "postgres_enable_private_endpoint" {
+  description = "Create a PostgreSQL private endpoint."
+  type        = bool
+  default     = true
+}
+variable "postgres_private_endpoint_name" {
+  description = "PostgreSQL private endpoint name."
+  type        = string
+}
+variable "private_endpoint_subnet_id" {
+  description = "Subnet ID dedicated to private endpoints."
+  type        = string
+}
+variable "postgres_private_service_connection_name" {
+  description = "PostgreSQL private service connection name."
+  type        = string
+}
+variable "postgres_private_subresource_names" {
+  description = "PostgreSQL Private Link subresource names."
+  type        = list(string)
+  default     = ["postgresqlServer"]
+}
+variable "postgres_dns_zone_group_name" {
+  description = "PostgreSQL private DNS zone group name."
+  type        = string
+  default     = "default"
+}
+variable "postgres_private_connection_manual" {
+  description = "Require manual approval for PostgreSQL private connection."
+  type        = bool
+  default     = false
+}
+variable "postgres_tags" {
+  description = "Tags applied to PostgreSQL."
+  type        = map(string)
+  default     = {}
+}
+
+variable "openai_name" {
+  description = "Azure OpenAI/Cognitive Services account name."
+  type        = string
+}
+variable "openai_kind" {
+  description = "Cognitive Services account kind."
+  type        = string
+  default     = "OpenAI"
+}
+variable "openai_sku_name" {
+  description = "Cognitive Services account SKU."
+  type        = string
+  default     = "S0"
+}
+variable "openai_custom_subdomain_name" {
+  description = "Azure OpenAI custom subdomain."
+  type        = string
+}
+variable "openai_rai_policy_name" {
+  description = "Responsible AI policy for model deployments."
+  type        = string
+  default     = "Microsoft.Default"
+}
+variable "openai_identity" {
+  description = "Azure OpenAI managed identity configuration."
+  type = object({
+    type         = string
+    identity_ids = optional(list(string), [])
+  })
+  default = {
+    type         = "SystemAssigned"
+    identity_ids = []
+  }
+}
+variable "openai_public_network_access_enabled" {
+  description = "Enable public network access to Azure OpenAI."
+  type        = bool
+  default     = true
+}
+variable "openai_local_auth_enabled" {
+  description = "Enable key-based local authentication to Azure OpenAI."
+  type        = bool
+  default     = true
+}
+variable "openai_outbound_network_access_restricted" {
+  description = "Restrict outbound network access from Azure OpenAI."
+  type        = bool
+  default     = false
+}
+variable "openai_deployments" {
+  description = "Azure OpenAI model deployments."
+  type = map(object({
+    model_format  = string
+    model_name    = string
+    model_version = string
+    sku_name      = string
+    capacity      = number
+  }))
+  default = {}
+}
+variable "openai_tags" {
+  description = "Tags applied to Azure OpenAI."
+  type        = map(string)
+  default     = {}
 }
 
 variable "aks_subnet_id" {
-  description = "Resource ID of an existing subnet dedicated to AKS nodes."
+  description = "Resource ID of an existing dedicated AKS node subnet."
   type        = string
 }
-
 variable "aks_identity_type" {
-  description = "Managed identity mode for AKS: SystemAssigned or UserAssigned."
+  description = "AKS managed identity mode."
   type        = string
   default     = "SystemAssigned"
-
   validation {
     condition     = contains(["SystemAssigned", "UserAssigned"], var.aks_identity_type)
-    error_message = "aks_identity_type must be either SystemAssigned or UserAssigned."
+    error_message = "aks_identity_type must be SystemAssigned or UserAssigned."
   }
 }
-
 variable "aks_user_assigned_identity_ids" {
-  description = "User-assigned managed identity resource IDs for AKS. Required when aks_identity_type is UserAssigned."
+  description = "User-assigned managed identity resource IDs for AKS."
   type        = list(string)
   default     = []
-
-  validation {
-    condition     = alltrue([for id in var.aks_user_assigned_identity_ids : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.ManagedIdentity/userAssignedIdentities/[^/]+$", id))])
-    error_message = "Each AKS user-assigned identity ID must be a valid user-assigned managed identity resource ID."
-  }
 }
