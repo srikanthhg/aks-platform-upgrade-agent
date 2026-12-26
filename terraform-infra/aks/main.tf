@@ -4,10 +4,10 @@ resource "azurerm_kubernetes_cluster" "this" {
   resource_group_name = var.resource_group_name
   dns_prefix          = var.dns_prefix
 
-  kubernetes_version         = var.kubernetes_version
-  sku_tier                   = var.sku_tier
-  private_cluster_enabled    = var.private_cluster_enabled
-  local_account_disabled     = var.local_account_disabled
+  kubernetes_version        = var.kubernetes_version
+  sku_tier                  = var.sku_tier
+  private_cluster_enabled   = var.private_cluster_enabled
+  local_account_disabled    = var.local_account_disabled
   automatic_upgrade_channel = var.automatic_upgrade_channel
 
   node_provisioning_profile {
@@ -16,16 +16,16 @@ resource "azurerm_kubernetes_cluster" "this" {
   }
 
   default_node_pool {
-    name                         = var.default_node_pool_name
-    vm_size                      = var.default_node_pool_vm_size
-    node_count                   = var.default_node_pool_node_count
-    auto_scaling_enabled         = var.default_node_pool_enable_auto_scaling
-    min_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_min_count : null
-    max_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_max_count : null
-    max_pods                     = var.default_node_pool_max_pods
-    os_disk_size_gb              = var.default_node_pool_os_disk_size_gb
-    type                         = var.default_node_pool_type
-    vnet_subnet_id               = var.vnet_subnet_id
+    name                        = var.default_node_pool_name
+    vm_size                     = var.default_node_pool_vm_size
+    node_count                  = var.default_node_pool_node_count
+    auto_scaling_enabled        = var.default_node_pool_enable_auto_scaling
+    min_count                   = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_min_count : null
+    max_count                   = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_max_count : null
+    max_pods                    = var.default_node_pool_max_pods
+    os_disk_size_gb             = var.default_node_pool_os_disk_size_gb
+    type                        = var.default_node_pool_type
+    vnet_subnet_id              = var.vnet_subnet_id
     temporary_name_for_rotation = var.temporary_name_for_rotation
   }
 
@@ -40,9 +40,9 @@ resource "azurerm_kubernetes_cluster" "this" {
     for_each = var.azure_active_directory_role_based_access_control_enabled ? [true] : []
 
     content {
-      azure_rbac_enabled      = var.azure_rbac_enabled
-      admin_group_object_ids  = var.azure_active_directory_role_based_access_control_admin_group_object_ids
-      tenant_id               = var.azure_active_directory_role_based_access_control_tenant_id
+      azure_rbac_enabled     = var.azure_rbac_enabled
+      admin_group_object_ids = var.azure_active_directory_role_based_access_control_admin_group_object_ids
+      tenant_id              = var.azure_active_directory_role_based_access_control_tenant_id
     }
   }
 
@@ -76,7 +76,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     precondition {
       condition = (
         var.identity_type == "SystemAssigned" && length(var.identity_ids) == 0
-      ) || (
+        ) || (
         var.identity_type == "UserAssigned" && length(var.identity_ids) > 0
       ) || (
         var.identity_type == "SystemAssigned, UserAssigned" && length(var.identity_ids) > 0
