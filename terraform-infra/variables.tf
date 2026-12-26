@@ -36,7 +36,6 @@ variable "container_secrets" {
   description = "Secret values to add to Container Apps. Supply values through a secure variable source."
   type        = map(string)
   sensitive   = true
-  default     = {}
 }
 
 variable "container_apps" {
