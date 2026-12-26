@@ -21,7 +21,7 @@ module "container_apps" {
       AZURE_OPENAI_ENDPOINT   = module.openai.endpoint
       AZURE_OPENAI_DEPLOYMENT = var.openai_deployment_name
       AZURE_OPENAI_AUTH_MODE  = "managed_identity"
-      AZURE_AUTH_MODE         = "managed_identity"
+      AZURE_AUTH_MODE         = "managed_identity"\n      AZURE_SUBSCRIPTION_ID   = var.azure_subscription_id
       ALLOW_REAL_UPGRADES     = "false"
       DEFAULT_DRY_RUN         = "true"
       AI_ADVISOR_ENABLED      = "true"
