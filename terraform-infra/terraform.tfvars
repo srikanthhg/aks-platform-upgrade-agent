@@ -2,9 +2,9 @@ resource_group_name   = "myRG"
 location              = "eastus2"
 azure_subscription_id = "2cab150b-4433-4b0e-95a8-fabb980b3485"
 
-container_app_environment_name = "my-container-agent-env"
-container_registry_server      = "docker.io"
-container_registry_username    = "srikanthhg"
+container_app_environment_name   = "my-container-agent-env"
+container_registry_server        = "docker.io"
+container_registry_username      = "srikanthhg"
 container_registry_password_name = "docker-hub-password"
 
 container_apps = {
@@ -74,34 +74,34 @@ container_apps = {
 
 # PostgreSQL private endpoint mode. The endpoint subnet must be separate from
 # the delegated subnet used by VNet-integrated PostgreSQL (not used in this mode).
-postgres_server_name                         = "myaksupgrade"
-postgres_version                             = "18"
-postgres_delegated_subnet_id                 = null
-postgres_private_dns_zone_name               = "privatelink.postgres.database.azure.com"
-postgres_private_dns_link_name               = "aks-upgrade-agent-postgres-link"
-virtual_network_id                           = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet"
-postgres_admin_username                      = "postgres"
-postgres_storage_mb                          = 32768
-postgres_storage_tier                        = "P6"
-postgres_storage_type                        = "Premium_LRS"
-postgres_backup_retention_days                = 7
-postgres_sku_name                             = "GP_Standard_D2ds_v6"
-postgres_zone                                 = null
-postgres_public_network_access_enabled        = false
-postgres_active_directory_auth_enabled       = false
-postgres_password_auth_enabled               = true
-postgres_app_auth_mode                       = "password"
+postgres_server_name                   = "myaksupgrade"
+postgres_version                       = "18"
+postgres_delegated_subnet_id           = null
+postgres_private_dns_zone_name         = "privatelink.postgres.database.azure.com"
+postgres_private_dns_link_name         = "aks-upgrade-agent-postgres-link"
+virtual_network_id                     = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet"
+postgres_admin_username                = "postgres"
+postgres_storage_mb                    = 32768
+postgres_storage_tier                  = "P6"
+postgres_storage_type                  = "Premium_LRS"
+postgres_backup_retention_days         = 7
+postgres_sku_name                      = "GP_Standard_D2ds_v6"
+postgres_zone                          = null
+postgres_public_network_access_enabled = false
+postgres_active_directory_auth_enabled = false
+postgres_password_auth_enabled         = true
+postgres_app_auth_mode                 = "password"
 postgres_identity = {
   type         = "SystemAssigned"
   identity_ids = []
 }
-postgres_enable_private_endpoint              = true
-postgres_private_endpoint_name                = "myPostgresEndpoint"
-private_endpoint_subnet_id                    = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet/subnets/default2"
-postgres_private_service_connection_name      = "myPostgresConnection"
-postgres_private_subresource_names             = ["postgresqlServer"]
-postgres_dns_zone_group_name                   = "aksupgradeagent"
-postgres_private_connection_manual             = false
+postgres_enable_private_endpoint         = true
+postgres_private_endpoint_name           = "myPostgresEndpoint"
+private_endpoint_subnet_id               = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet/subnets/default2"
+postgres_private_service_connection_name = "myPostgresConnection"
+postgres_private_subresource_names       = ["postgresqlServer"]
+postgres_dns_zone_group_name             = "aksupgradeagent"
+postgres_private_connection_manual       = false
 postgres_tags = {
   environment = "dev"
   managed_by  = "terraform"
@@ -139,7 +139,7 @@ openai_tags = {
 }
 
 # Required network inputs are supplied after confirming the dedicated subnets.
-aks_identity_type             = "SystemAssigned"
+aks_identity_type              = "SystemAssigned"
 aks_user_assigned_identity_ids = []
 aks_tags = {
   environment = "dev"
