@@ -182,3 +182,8 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "application_database_name" {
+  description = "Database created for the application."
+  type        = string
+}
