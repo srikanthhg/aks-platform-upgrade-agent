@@ -38,7 +38,8 @@ module "container_apps" {
         DEFAULT_DRY_RUN          = "true"
         AI_ADVISOR_ENABLED       = "true"
       } : {},
-      var.azure_managed_identity_client_id != null ? { AZURE_MANAGED_IDENTITY_CLIENT_ID = var.azure_managed_identity_client_id } : {},\n      each.key == "background-worker" ? { AZURE_AUTH_MODE = "managed_identity" } : {},
+      var.azure_managed_identity_client_id != null ? { AZURE_MANAGED_IDENTITY_CLIENT_ID = var.azure_managed_identity_client_id } : {},
+      each.key == "background-worker" ? { AZURE_AUTH_MODE = "managed_identity" } : {},
       each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {}
     )
     secret_environment_variables = merge(
