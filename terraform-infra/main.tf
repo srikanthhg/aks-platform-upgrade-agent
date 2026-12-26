@@ -111,7 +111,9 @@ module "aks" {
   identity_type = var.aks_identity_type
   identity_ids  = var.aks_user_assigned_identity_ids
 
-  kubernetes_version        = var.aks_kubernetes_version\n  node_provisioning_mode    = var.aks_node_provisioning_mode\n  node_provisioning_default_node_pools = var.aks_node_provisioning_default_node_pools
+  kubernetes_version        = var.aks_kubernetes_version
+  node_provisioning_mode    = var.aks_node_provisioning_mode
+  node_provisioning_default_node_pools = var.aks_node_provisioning_default_node_pools
   sku_tier                  = var.aks_sku_tier
   private_cluster_enabled   = var.aks_private_cluster_enabled
   local_account_disabled    = var.aks_local_account_disabled
