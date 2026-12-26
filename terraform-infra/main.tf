@@ -11,7 +11,7 @@ module "container_apps" {
   resource_group_name              = var.resource_group_name
   container_app_environment_id     = azurerm_container_app_environment.shared.id
   container_app_name               = each.key
-  app                              = each.value
+  app                              = each.value\n  identity                         = each.value.identity
   container_registry_server        = var.container_registry_server
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
