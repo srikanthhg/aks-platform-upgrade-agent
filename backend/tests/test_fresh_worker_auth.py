@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from agents import upgrade
+from agents.validation import ValidationAgent
 from config import get_settings
 from graph.approval import approval_plan_hash
 
@@ -52,3 +53,18 @@ def test_resume_on_fresh_worker_logs_in_before_using_azure(monkeypatch):
 
     assert result['upgrade']['status'] == 'SUCCEEDED'
     assert calls[0][:3] == ['az', 'login', '--identity']
+
+
+def test_validation_logs_in_before_get_credentials(monkeypatch):
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command[:3])
+        return SimpleNamespace(returncode=0, stdout=json.dumps({'items': []}), stderr='')
+
+    monkeypatch.setattr(get_settings(), 'azure_auth_mode', 'managed_identity')
+    monkeypatch.setattr(subprocess, 'run', fake_run)
+
+    ValidationAgent().run({'cluster': {'resource_group': 'rg', 'cluster_name': 'aks'}})
+
+    assert calls[:2] == [['az', 'login', '--identity'], ['az', 'aks', 'get-credentials']]
