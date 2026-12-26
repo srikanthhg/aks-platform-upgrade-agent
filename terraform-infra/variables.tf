@@ -99,13 +99,17 @@ variable "virtual_network_id" {
   type        = string
 }
 variable "postgres_admin_username" {
-  description = "PostgreSQL administrator username."
+  description = "PostgreSQL administrator username. Required when password authentication is enabled."
   type        = string
+  default     = null
+  nullable    = true
 }
 variable "postgres_admin_password" {
   description = "PostgreSQL administrator password; pass securely and do not commit it."
   type        = string
   sensitive   = true
+  default     = null
+  nullable    = true
 }
 variable "postgres_storage_mb" {
   description = "PostgreSQL allocated storage in MB."
@@ -145,7 +149,23 @@ variable "postgres_public_network_access_enabled" {
 variable "postgres_active_directory_auth_enabled" {
   description = "Enable Microsoft Entra authentication for PostgreSQL."
   type        = bool
-  default     = true
+  default     = false
+}
+variable "postgres_active_directory_tenant_id" {
+  description = "Microsoft Entra tenant ID for PostgreSQL authentication."
+  type        = string
+  default     = null
+  nullable    = true
+}
+variable "postgres_entra_administrator" {
+  description = "Microsoft Entra user, group, or service principal configured as PostgreSQL administrator."
+  type = object({
+    object_id      = string
+    principal_name = string
+    principal_type = string
+  })
+  default  = null
+  nullable = true
 }
 variable "postgres_password_auth_enabled" {
   description = "Enable PostgreSQL password authentication."
@@ -532,5 +552,26 @@ variable "container_app_environment_workload_profile_type" {
   validation {
     condition     = contains(["Consumption", "Consumption-GPU-NC24-A100", "Consumption-GPU-NC8as-T4", "D4", "D8", "D16", "D32", "E4", "E8", "E16", "E32", "NC24-A100", "NC48-A100", "NC96-A100"], var.container_app_environment_workload_profile_type)
     error_message = "Unsupported Container Apps workload profile type."
+  }
+}
+
+variable "postgres_app_auth_mode" {
+  description = "Application PostgreSQL authentication mode."
+  type        = string
+  default     = "password"
+  validation {
+    condition = contains(["password", "managed_identity"], var.postgres_app_auth_mode) && (
+      var.postgres_app_auth_mode == "password" ? var.postgres_password_auth_enabled : var.postgres_active_directory_auth_enabled
+    )
+    error_message = "Use password mode only when PostgreSQL password auth is enabled, or managed_identity only when Entra auth is enabled."
+  }
+}
+variable "openai_auth_mode" {
+  description = "Azure OpenAI application authentication mode."
+  type        = string
+  default     = "managed_identity"
+  validation {
+    condition     = contains(["managed_identity", "api_key"], var.openai_auth_mode) && (var.openai_auth_mode != "api_key" || var.openai_local_auth_enabled)
+    error_message = "Use managed_identity or enable local authentication before selecting api_key."
   }
 }
