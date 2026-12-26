@@ -8,13 +8,13 @@ resource "azurerm_kubernetes_cluster" "this" {
   sku_tier                  = var.sku_tier
   private_cluster_enabled   = var.private_cluster_enabled
   local_account_disabled    = var.local_account_disabled
-  automatic_channel_upgrade = var.automatic_channel_upgrade
+  automatic_upgrade_channel  = var.automatic_upgrade_channel
 
-  default_node_pool {
+  node_provisioning_profile {\n    mode                = var.node_provisioning_mode\n    default_node_pools  = var.node_provisioning_default_node_pools\n  }\n\n  default_node_pool {
     name                         = var.default_node_pool_name
     vm_size                      = var.default_node_pool_vm_size
     node_count                   = var.default_node_pool_node_count
-    enable_auto_scaling          = var.default_node_pool_enable_auto_scaling
+    auto_scaling_enabled          = var.default_node_pool_enable_auto_scaling
     min_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_min_count : null
     max_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_max_count : null
     max_pods                     = var.default_node_pool_max_pods
