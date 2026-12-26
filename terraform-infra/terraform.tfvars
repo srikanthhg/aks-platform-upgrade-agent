@@ -1,5 +1,6 @@
 resource_group_name = "myRG"
-location              = "eastus2"\nazure_subscription_id = "2cab150b-4433-4b0e-95a8-fabb980b3485"
+location              = "eastus2"
+azure_subscription_id = "2cab150b-4433-4b0e-95a8-fabb980b3485"
 
 container_app_environment_name = "my-container-agent-env"
 container_registry_server      = "docker.io"
@@ -20,7 +21,8 @@ container_apps = {
     secret_environment_variables = {
       ENTRA_TENANT_ID = "tenant-id"
       ENTRA_CLIENT_ID = "frontend-client-id"
-      API_SCOPE       = "backend-api-scope"\n      BACKEND_API_HOST = "backend-api-host"
+      API_SCOPE       = "backend-api-scope"
+      BACKEND_API_HOST = "backend-api-host"
     }
     ingress = {
       target_port      = 8080
