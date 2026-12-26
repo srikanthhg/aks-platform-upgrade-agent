@@ -575,3 +575,10 @@ variable "openai_auth_mode" {
     error_message = "Use managed_identity or enable local authentication before selecting api_key."
   }
 }
+
+variable "azure_managed_identity_client_id" {
+  description = "Optional client ID for a user-assigned identity used by the backend and worker. Leave null for system-assigned identity."
+  type        = string
+  default     = null
+  nullable    = true
+}
