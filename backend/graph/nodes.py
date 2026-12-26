@@ -97,7 +97,12 @@ def approval_node(state):
 
 def stop_node(state):
     status = 'REJECTED' if state.get('approval', {}).get('status') == 'REJECTED' else 'FAILED' if state.get('error') else 'STOPPED'
-    return {'workflow': {**state.get('workflow', {}), 'status': status, 'current_step': 'stop'}}
+    result = {'workflow': {**state.get('workflow', {}), 'status': status, 'current_step': 'stop'}}
+    notifications = state.get('notifications', {})
+    if 'final' not in notifications:
+        final = _notification.send('final', {**state, 'upgrade': {**state.get('upgrade', {}), 'status': status}})
+        result['notifications'] = {**notifications, 'final': final}
+    return result
 
 
 def complete_node(state): return {'workflow': {**state.get('workflow', {}), 'status': state.get('upgrade', {}).get('status', 'COMPLETED'), 'current_step': 'complete'}}

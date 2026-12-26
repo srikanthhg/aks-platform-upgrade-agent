@@ -19,6 +19,13 @@ class ClusterLockStore:
     def refresh(self,thread_id):
         exp=datetime.now(timezone.utc)+timedelta(minutes=get_settings().cluster_lock_ttl_minutes)
         with self._connect() as c:c.execute('UPDATE cluster_locks SET expires_at=%s WHERE thread_id=%s',(exp,thread_id))
+    def refresh_running(self,job_id):
+        # Long multi-pool upgrades must not outlive the lock TTL.
+        exp=datetime.now(timezone.utc)+timedelta(minutes=get_settings().cluster_lock_ttl_minutes)
+        with self._connect() as c:c.execute('UPDATE cluster_locks SET expires_at=GREATEST(expires_at,%s) WHERE thread_id=(SELECT thread_id FROM workflow_jobs WHERE id=%s)',(exp,job_id))
+    def hold(self,thread_id):
+        # Keep the lock until an operator reconciles the cluster and deletes the row.
+        with self._connect() as c:c.execute("UPDATE cluster_locks SET expires_at='infinity' WHERE thread_id=%s",(thread_id,))
     def release(self,thread_id):
         with self._connect() as c:c.execute('DELETE FROM cluster_locks WHERE thread_id=%s',(thread_id,))
     def get_cluster_key(self,thread_id):

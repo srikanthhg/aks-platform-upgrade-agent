@@ -29,8 +29,7 @@ def test_managed_identity_uses_password_callback_for_new_connections(monkeypatch
 
     database.connect_db()
 
-    assert callable(captured["password"])
-    assert captured["password"]() == "fresh-access-token"
+    assert captured["password"] == "fresh-access-token"
     assert captured["host"] == "db.postgres.database.azure.com"
     assert captured["sslmode"] == "require"
 

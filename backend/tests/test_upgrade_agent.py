@@ -68,6 +68,8 @@ def test_real_upgrade_requires_approval_plan_hash(monkeypatch):
 @patch('agents.upgrade.AzureCLI', FakeCLI)
 def test_real_upgrade_with_matching_approval_can_execute(validate, monkeypatch):
     from agents import upgrade
+    checks = []
+    monkeypatch.setattr(upgrade.UpgradeAgent, '_verify', staticmethod(lambda state, stage, **kw: checks.append(stage)))
     monkeypatch.setattr(upgrade, 'get_settings', lambda: type('Settings', (), {'allow_real_upgrades': True, 'default_dry_run': True, 'approval_ttl_minutes': 30})())
     class FakeLedger:
         def __init__(self): self.results = {}
@@ -80,6 +82,7 @@ def test_real_upgrade_with_matching_approval_can_execute(validate, monkeypatch):
     state['approval']['plan_hash'] = approval_plan_hash(state)
     result = UpgradeAgent().run(state)
     assert result['upgrade']['status'] == 'SUCCEEDED'
+    assert checks == ['before the upgrade', 'before node pool systempool', 'after the upgrade']
 
 
 

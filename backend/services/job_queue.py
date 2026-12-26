@@ -64,6 +64,25 @@ class JobQueue:
             c.commit()
             return int(row[0])
 
+    def enqueue_decision(self, thread_id: str, payload: dict[str, Any]) -> int | None:
+        """Queue an approve/reject job unless one is already pending."""
+        with connect_db(self.database_url) as c:
+            with c.transaction():
+                c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (thread_id,))
+                pending = c.execute(
+                    "SELECT 1 FROM workflow_jobs WHERE thread_id=%s AND job_type='resume' "
+                    "AND status IN ('queued','running')",
+                    (thread_id,),
+                ).fetchone()
+                if pending:
+                    return None
+                row = c.execute(
+                    "INSERT INTO workflow_jobs(thread_id,job_type,payload) "
+                    "VALUES (%s,'resume',%s::jsonb) RETURNING id",
+                    (thread_id, json.dumps(payload, default=str)),
+                ).fetchone()
+                return int(row[0])
+
     def claim(self, lease_minutes: int = 180) -> dict[str, Any] | None:
         now = datetime.now(timezone.utc)
         lease = now + timedelta(minutes=lease_minutes)
@@ -79,6 +98,12 @@ class JobQueue:
                        WHERE status='running' AND lease_until <= %s""",
                     (now, now),
                 )
+                # Interrupted jobs need manual reconciliation, so their cluster locks must not expire.
+                if c.execute("SELECT to_regclass('cluster_locks') AS t").fetchone()["t"]:
+                    c.execute(
+                        "UPDATE cluster_locks SET expires_at='infinity' WHERE thread_id IN "
+                        "(SELECT thread_id FROM workflow_jobs WHERE status='interrupted' AND job_type='resume')"
+                    )
                 row = c.execute(
                     """SELECT * FROM workflow_jobs
                        WHERE status='queued'
