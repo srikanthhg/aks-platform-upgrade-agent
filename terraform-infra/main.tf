@@ -11,7 +11,26 @@ module "container_apps" {
   resource_group_name              = var.resource_group_name
   container_app_environment_id     = azurerm_container_app_environment.shared.id
   container_app_name               = each.key
-  app = merge(each.value, {\n    environment_variables = merge(each.value.environment_variables, contains(["backend-api", "background-worker"], each.key) ? {\n      POSTGRES_HOST       = module.postgres.postgres_host_name\n      POSTGRES_PORT       = "5432"\n      POSTGRES_DB         = var.postgres_app_database\n      POSTGRES_USER       = var.postgres_app_username\n      POSTGRES_AUTH_MODE  = "password"\n      AZURE_OPENAI_ENDPOINT   = module.openai.endpoint\n      AZURE_OPENAI_DEPLOYMENT = var.openai_deployment_name\n      AZURE_OPENAI_AUTH_MODE  = "managed_identity"\n      AZURE_AUTH_MODE         = "managed_identity"\n      ALLOW_REAL_UPGRADES     = "false"\n      DEFAULT_DRY_RUN         = "true"\n      AI_ADVISOR_ENABLED      = "true"\n      POSTGRES_SSLMODE        = "require"\n    } : {}, each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {})\n    secret_environment_variables = merge(each.value.secret_environment_variables, contains(["backend-api", "background-worker"], each.key) ? { POSTGRES_PASSWORD = "postgres-password" } : {})\n    secret_names = setunion(each.value.secret_names, contains(["backend-api", "background-worker"], each.key) ? ["postgres-password"] : [])\n  })\n  identity                         = each.value.identity
+  app = merge(each.value, {
+    environment_variables = merge(each.value.environment_variables, contains(["backend-api", "background-worker"], each.key) ? {
+      POSTGRES_HOST       = module.postgres.postgres_host_name
+      POSTGRES_PORT       = "5432"
+      POSTGRES_DB         = var.postgres_app_database
+      POSTGRES_USER       = var.postgres_app_username
+      POSTGRES_AUTH_MODE  = "password"
+      AZURE_OPENAI_ENDPOINT   = module.openai.endpoint
+      AZURE_OPENAI_DEPLOYMENT = var.openai_deployment_name
+      AZURE_OPENAI_AUTH_MODE  = "managed_identity"
+      AZURE_AUTH_MODE         = "managed_identity"
+      ALLOW_REAL_UPGRADES     = "false"
+      DEFAULT_DRY_RUN         = "true"
+      AI_ADVISOR_ENABLED      = "true"
+      POSTGRES_SSLMODE        = "require"
+    } : {}, each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {})
+    secret_environment_variables = merge(each.value.secret_environment_variables, contains(["backend-api", "background-worker"], each.key) ? { POSTGRES_PASSWORD = "postgres-password" } : {})
+    secret_names = setunion(each.value.secret_names, contains(["backend-api", "background-worker"], each.key) ? ["postgres-password"] : [])
+  })
+  identity                         = each.value.identity
   container_registry_server        = var.container_registry_server
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
@@ -127,7 +146,7 @@ module "aks" {
 # Azure OpenAI deployment. AKS permissions are intentionally not granted here;
 # those must be scoped to the operational model and approved separately.
 resource "azurerm_role_assignment" "openai_user" {
-  for_each = toset(["backend-api", "background-worker"])
+  for_each = { for name, app in var.container_apps : name => app if contains(["backend-api", "background-worker"], name) }
 
   scope                = module.openai.id
   role_definition_name = "Cognitive Services OpenAI User"
