@@ -70,3 +70,10 @@ resource "azurerm_private_endpoint" "this" {
     private_dns_zone_ids = [azurerm_private_dns_zone.this.id]
   }
 }
+
+resource "azurerm_postgresql_flexible_server_database" "application" {
+  name      = var.application_database_name
+  server_id = azurerm_postgresql_flexible_server.this.id
+  charset   = "UTF8"
+  collation = "en_US.utf8"
+}
