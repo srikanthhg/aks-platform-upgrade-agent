@@ -51,7 +51,7 @@ module "postgres" {
   resource_group_name = var.resource_group_name
   location            = var.location
 
-  postgres_server_name                       = var.postgres_server_name
+  postgres_server_name                       = var.postgres_server_name\n  application_database_name                  = var.postgres_app_database
   postgres_version                           = var.postgres_version
   delegated_subnet_id                        = var.postgres_delegated_subnet_id
   private_dns_zone_name                      = var.postgres_private_dns_zone_name
