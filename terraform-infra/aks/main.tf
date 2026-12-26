@@ -53,5 +53,10 @@ resource "azurerm_kubernetes_cluster" "this" {
       condition     = var.default_node_pool_min_count <= var.default_node_pool_node_count && var.default_node_pool_node_count <= var.default_node_pool_max_count
       error_message = "The default node pool node_count must be between min_count and max_count."
     }
+
+    precondition {
+      condition     = (var.identity_type == "SystemAssigned" && length(var.identity_ids) == 0) || (var.identity_type == "UserAssigned" && length(var.identity_ids) > 0)
+      error_message = "Use no identity_ids with SystemAssigned, and provide at least one user-assigned identity ID with UserAssigned."
+    }
   }
 }
