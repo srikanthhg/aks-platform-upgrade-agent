@@ -4,10 +4,10 @@ resource "azurerm_private_dns_zone" "this" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "this" {
-  name                  = var.private_dns_zone_virtual_network_link_name
-  private_dns_zone_id   = azurerm_private_dns_zone.this.id
-  virtual_network_id    = var.virtual_network_id
-  registration_enabled  = false
+  name                 = var.private_dns_zone_virtual_network_link_name
+  private_dns_zone_id  = azurerm_private_dns_zone.this.id
+  virtual_network_id   = var.virtual_network_id
+  registration_enabled = false
 }
 
 resource "azurerm_postgresql_flexible_server" "this" {
@@ -35,8 +35,8 @@ resource "azurerm_postgresql_flexible_server" "this" {
     tenant_id                     = var.postgres_active_directory_auth_enabled ? var.postgres_active_directory_tenant_id : null
   }
 
-  administrator_login     = var.postgres_password_auth_enabled ? var.postgres_admin_username : null
-  administrator_password  = var.postgres_password_auth_enabled ? var.postgres_admin_password : null
+  administrator_login    = var.postgres_password_auth_enabled ? var.postgres_admin_username : null
+  administrator_password = var.postgres_password_auth_enabled ? var.postgres_admin_password : null
   storage_type           = var.postgres_storage_type
   zone                   = var.postgres_zone
   storage_mb             = var.postgres_storage_mb
