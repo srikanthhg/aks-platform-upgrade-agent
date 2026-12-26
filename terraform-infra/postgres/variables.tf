@@ -225,3 +225,15 @@ variable "application_database_name" {
   description = "Database created for the application."
   type        = string
 }
+
+variable "application_database_charset" {
+  description = "Character set used by the application database."
+  type        = string
+  default     = "UTF8"
+}
+
+variable "application_database_collation" {
+  description = "Collation used by the application database."
+  type        = string
+  default     = "en_US.utf8"
+}
