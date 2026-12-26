@@ -91,7 +91,7 @@ postgres_public_network_access_enabled = false
 postgres_active_directory_auth_enabled = false
 postgres_password_auth_enabled         = true
 postgres_app_auth_mode                 = "password"
-postgres_identity = {
+postgres_identity                      = {
   type         = "SystemAssigned"
   identity_ids = []
 }
@@ -102,7 +102,7 @@ postgres_private_service_connection_name = "myPostgresConnection"
 postgres_private_subresource_names       = ["postgresqlServer"]
 postgres_dns_zone_group_name             = "aksupgradeagent"
 postgres_private_connection_manual       = false
-postgres_tags = {
+postgres_tags                            = {
   environment = "dev"
   managed_by  = "terraform"
 }
@@ -115,7 +115,7 @@ openai_kind                  = "OpenAI"
 openai_sku_name              = "S0"
 openai_custom_subdomain_name = "aksupgradeagent"
 openai_rai_policy_name       = "Microsoft.Default"
-openai_identity = {
+openai_identity              = {
   type         = "SystemAssigned"
   identity_ids = []
 }
@@ -124,7 +124,7 @@ openai_local_auth_enabled                 = false
 openai_auth_mode                          = "managed_identity"
 openai_outbound_network_access_restricted = false
 openai_deployment_name                    = "gpt-4-1"
-openai_deployments = {
+openai_deployments                        = {
   "gpt-4-1" = {
     model_format  = "OpenAI"
     model_name    = "gpt-4.1"
@@ -141,7 +141,7 @@ openai_tags = {
 # Required network inputs are supplied after confirming the dedicated subnets.
 aks_identity_type              = "SystemAssigned"
 aks_user_assigned_identity_ids = []
-aks_tags = {
+aks_tags                       = {
   environment = "dev"
   managed_by  = "terraform"
   workload    = "aks-platform-upgrade-agent"
