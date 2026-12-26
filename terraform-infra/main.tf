@@ -15,10 +15,15 @@ module "container_apps" {
   container_registry_server        = var.container_registry_server
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
-  secrets = {
-    for secret_name in each.value.secret_names :
-    secret_name => var.container_secrets[secret_name]
-  }
+  secrets = merge(
+    {
+      for secret_name in each.value.secret_names :
+      secret_name => var.container_secrets[secret_name]
+    },
+    contains(["backend-api", "background-worker"], each.key) ? {
+      "postgres-password" = var.postgres_app_password
+    } : {}
+  )
 }
 
 module "postgres" {
@@ -116,4 +121,16 @@ module "aks" {
   workload_identity_enabled = var.aks_workload_identity_enabled
   azure_policy_enabled      = var.aks_azure_policy_enabled
   tags                      = var.aks_tags
+}
+
+# Grant the backend and worker identities permission to invoke the configured
+# Azure OpenAI deployment. AKS permissions are intentionally not granted here;
+# those must be scoped to the operational model and approved separately.
+resource "azurerm_role_assignment" "openai_user" {
+  for_each = toset(["backend-api", "background-worker"])
+
+  scope                = module.openai.id
+  role_definition_name = "Cognitive Services OpenAI User"
+  principal_id         = module.container_apps[each.key].identity_principal_id
+  principal_type       = "ServicePrincipal"
 }
