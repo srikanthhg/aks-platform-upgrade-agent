@@ -459,3 +459,8 @@ variable "openai_consumer_role_definition_name" {
   type        = string
   default     = "Cognitive Services OpenAI User"
 }
+
+variable "azure_subscription_id" {
+  description = "Azure subscription ID selected by the backend and worker managed identities."
+  type        = string
+}
