@@ -57,7 +57,13 @@ resource "azurerm_container_app" "module" {
 
   lifecycle {
     precondition {
-      condition = (\n        var.container_registry_identity == null && var.container_registry_username != null && var.container_registry_password_name != null\n      ) || (\n        var.container_registry_identity == "system" && contains(["SystemAssigned", "SystemAssigned, UserAssigned"], var.identity.type)\n      ) || (\n        var.container_registry_identity != null && var.container_registry_identity != "system" && contains(var.identity.identity_ids, var.container_registry_identity)\n      )
+      condition = (
+        var.container_registry_identity == null && var.container_registry_username != null && var.container_registry_password_name != null
+      ) || (
+        var.container_registry_identity == "system" && contains(["SystemAssigned", "SystemAssigned, UserAssigned"], var.identity.type)
+      ) || (
+        var.container_registry_identity != null && var.container_registry_identity != "system" && contains(var.identity.identity_ids, var.container_registry_identity)
+      )
       error_message = "Provide either a registry managed identity or registry username and password secret name."
     }
   }
