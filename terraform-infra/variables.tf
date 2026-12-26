@@ -31,6 +31,12 @@ variable "container_registry_password_name" {
   default     = null
   nullable    = true
 }
+variable "container_registry_identity" {
+  description = "System identity or user-assigned identity resource ID for registry authentication."
+  type        = string
+  default     = null
+  nullable    = true
+}
 
 variable "container_secrets" {
   description = "Secret values to add to Container Apps. Supply values through a secure variable source."
@@ -46,6 +52,9 @@ variable "container_apps" {
       identity_ids = optional(list(string), [])
     }), { type = "SystemAssigned", identity_ids = [] })
     image                        = string
+    revision_mode                = optional(string, "Single")
+    min_replicas                 = optional(number, 0)
+    max_replicas                 = optional(number, 10)
     cpu                          = string
     memory                       = string
     command                      = optional(list(string), [])
