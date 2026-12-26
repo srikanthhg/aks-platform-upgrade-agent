@@ -121,6 +121,8 @@ module "aks" {
   role_based_access_control_enabled                   = var.aks_role_based_access_control_enabled
   azure_active_directory_role_based_access_control_enabled = var.aks_entra_rbac_enabled
   azure_rbac_enabled                                  = var.aks_azure_rbac_enabled
+  azure_active_directory_role_based_access_control_admin_group_object_ids = var.aks_entra_admin_group_object_ids
+  azure_active_directory_role_based_access_control_tenant_id              = var.aks_entra_tenant_id
 
   default_node_pool_name                 = var.aks_default_node_pool_name
   default_node_pool_vm_size              = var.aks_default_node_pool_vm_size
@@ -152,6 +154,30 @@ resource "azurerm_role_assignment" "openai_user" {
 
   scope                = module.openai.id
   role_definition_name = var.openai_consumer_role_definition_name
+  principal_id         = module.container_apps[each.key].identity_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "aks_agent_azure" {
+  for_each = var.aks_agent_azure_role_definition_name == null ? {} : {
+    for name, app in var.container_apps : name => app
+    if contains(var.aks_agent_role_assignment_app_names, name) && app.identity.type == "SystemAssigned"
+  }
+
+  scope                = module.aks.id
+  role_definition_name = var.aks_agent_azure_role_definition_name
+  principal_id         = module.container_apps[each.key].identity_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "aks_agent_kubernetes" {
+  for_each = var.aks_agent_kubernetes_role_definition_name == null ? {} : {
+    for name, app in var.container_apps : name => app
+    if contains(var.aks_agent_role_assignment_app_names, name) && app.identity.type == "SystemAssigned"
+  }
+
+  scope                = module.aks.id
+  role_definition_name = var.aks_agent_kubernetes_role_definition_name
   principal_id         = module.container_apps[each.key].identity_principal_id
   principal_type       = "ServicePrincipal"
 }
