@@ -69,8 +69,30 @@ variable "container_apps" {
     error_message = "Ingress transport must be auto, http, http2, or tcp. For tcp transport, set exposed_port."
   }
 }
- 
+
 variable "aks_subnet_id" {
   description = "Resource ID of an existing subnet dedicated to AKS nodes."
   type        = string
+}
+
+variable "aks_identity_type" {
+  description = "Managed identity mode for AKS: SystemAssigned or UserAssigned."
+  type        = string
+  default     = "SystemAssigned"
+
+  validation {
+    condition     = contains(["SystemAssigned", "UserAssigned"], var.aks_identity_type)
+    error_message = "aks_identity_type must be either SystemAssigned or UserAssigned."
+  }
+}
+
+variable "aks_user_assigned_identity_ids" {
+  description = "User-assigned managed identity resource IDs for AKS. Required when aks_identity_type is UserAssigned."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.aks_user_assigned_identity_ids : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.ManagedIdentity/userAssignedIdentities/[^/]+$", id))])
+    error_message = "Each AKS user-assigned identity ID must be a valid user-assigned managed identity resource ID."
+  }
 }
