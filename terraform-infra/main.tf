@@ -1,7 +1,10 @@
 resource "azurerm_container_app_environment" "shared" {
   name                = var.container_app_environment_name
   resource_group_name = var.resource_group_name
-  location            = var.location
+  location                         = var.location
+  infrastructure_subnet_id         = var.container_app_environment_infrastructure_subnet_id
+  internal_load_balancer_enabled   = var.container_app_environment_internal_load_balancer_enabled
+  zone_redundancy_enabled          = var.container_app_environment_zone_redundancy_enabled
 }
 
 module "container_apps" {
