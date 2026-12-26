@@ -35,6 +35,7 @@ logger.info("Workflow worker started; renewable job lease is %s minutes", lease_
 def maintain_lease(job_id: int, lease_token: str, stop_event: threading.Event, lost_event: threading.Event):
     while not stop_event.wait(heartbeat_interval_seconds):
         try:
+            service.lock_store.refresh_running(job_id)
             if not queue.heartbeat(job_id, lease_token, lease_minutes=lease_minutes):
                 lost_event.set()
                 record_heartbeat_failure()

@@ -6,7 +6,7 @@ from typing import Any,Mapping,Sequence
 class CommandResult:stdout:str;stderr:str;returncode:int
 class CommandError(RuntimeError):pass
 class SafeCommandRunner:
-    ALLOWED_EXECUTABLES={'az','kubectl'}
+    ALLOWED_EXECUTABLES={'az','kubectl','kubelogin'}
     def run(self,command:Sequence[str],*,timeout:int=300,env:Mapping[str,str]|None=None)->CommandResult:
         if not command or command[0] not in self.ALLOWED_EXECUTABLES:raise CommandError('Executable is not allowlisted.')
         if any('\n' in value or '\r' in value or '\x00' in value for value in command):raise CommandError('Command contains an invalid control character.')

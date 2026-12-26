@@ -16,6 +16,8 @@ export default function Workflow() {
   const [comment, setComment] = useState('');
   const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const finished = ['SUCCEEDED', 'DRY_RUN_COMPLETED', 'REJECTED', 'STOPPED', 'FAILED', 'INTERRUPTED'].includes(data?.status ?? '');
 
   const load = useCallback(async () => {
     try {
@@ -29,11 +31,14 @@ export default function Workflow() {
 
   useEffect(() => {
     void load();
+    if (finished) return;
     const timer = setInterval(() => { void load(); }, 5000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, finished]);
 
   async function decide(approved: boolean) {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       setData(await api.decide(id, approved, comment));
       setDialog(null);
@@ -41,6 +46,8 @@ export default function Workflow() {
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to submit the decision.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -62,7 +69,7 @@ export default function Workflow() {
   const interrupt = data.interrupt?.[0] as Record<string, unknown> | undefined;
   const clusterName = String(interrupt?.cluster_name ?? data.state.cluster?.cluster_name ?? 'AKS cluster');
   const targetVersion = String(interrupt?.target_version ?? data.state.upgrade?.target_version ?? 'requested version');
-  const isRealUpgrade = interrupt?.dry_run === false;
+  const isRealUpgrade = (interrupt?.dry_run ?? data.state.upgrade?.dry_run) === false;
 
   return (
     <Container maxWidth="xl" sx={{ py: { xs: 3, md: 5 } }}>
@@ -134,7 +141,7 @@ export default function Workflow() {
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
           <Button onClick={() => setDialog(null)}>Cancel</Button>
-          <Button variant="contained" color={dialog === 'approve' ? 'success' : 'error'} onClick={() => decide(dialog === 'approve')} disabled={!comment.trim()}>
+          <Button variant="contained" color={dialog === 'approve' ? 'success' : 'error'} onClick={() => decide(dialog === 'approve')} disabled={submitting || !comment.trim()}>
             Confirm {dialog === 'approve' ? 'approval' : 'rejection'}
           </Button>
         </DialogActions>
