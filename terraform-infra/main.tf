@@ -147,10 +147,10 @@ module "aks" {
 # Azure OpenAI deployment. AKS permissions are intentionally not granted here;
 # those must be scoped to the operational model and approved separately.
 resource "azurerm_role_assignment" "openai_user" {
-  for_each = { for name, app in var.container_apps : name => app if contains(["backend-api", "background-worker"], name) }
+  for_each = { for name, app in var.container_apps : name => app if contains(["backend-api", "background-worker"], name) && app.identity.type == "SystemAssigned" }
 
   scope                = module.openai.id
-  role_definition_name = "Cognitive Services OpenAI User"
+  role_definition_name = var.openai_consumer_role_definition_name
   principal_id         = module.container_apps[each.key].identity_principal_id
   principal_type       = "ServicePrincipal"
 }
