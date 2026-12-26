@@ -89,7 +89,7 @@ postgres_sku_name                             = "GP_Standard_D2ds_v6"
 postgres_zone                                 = null
 postgres_public_network_access_enabled        = false
 postgres_active_directory_auth_enabled       = false
-postgres_password_auth_enabled               = true
+postgres_password_auth_enabled               = true\npostgres_app_auth_mode                       = "password"
 postgres_identity = {
   type         = "SystemAssigned"
   identity_ids = []
@@ -119,7 +119,7 @@ openai_identity = {
   identity_ids = []
 }
 openai_public_network_access_enabled      = true
-openai_local_auth_enabled                 = false
+openai_local_auth_enabled                 = false\nopenai_auth_mode                          = "managed_identity"
 openai_outbound_network_access_restricted = false
 openai_deployment_name                    = "gpt-4-1"
 openai_deployments = {
