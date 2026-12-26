@@ -14,31 +14,34 @@ resource "azurerm_kubernetes_cluster" "this" {
     name                         = var.default_node_pool_name
     vm_size                      = var.default_node_pool_vm_size
     node_count                   = var.default_node_pool_node_count
-    enable_auto_scaling          = true
-    min_count                    = var.default_node_pool_min_count
-    max_count                    = var.default_node_pool_max_count
+    enable_auto_scaling          = var.default_node_pool_enable_auto_scaling
+    min_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_min_count : null
+    max_count                    = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_max_count : null
     max_pods                     = var.default_node_pool_max_pods
     os_disk_size_gb              = var.default_node_pool_os_disk_size_gb
-    type                         = "VirtualMachineScaleSets"
+    type                         = var.default_node_pool_type
     vnet_subnet_id               = var.vnet_subnet_id
     temporary_name_for_rotation = var.temporary_name_for_rotation
   }
 
   identity {
     type         = var.identity_type
-    identity_ids = var.identity_type == "UserAssigned" ? var.identity_ids : null
+    identity_ids = contains(["UserAssigned", "SystemAssigned, UserAssigned"], var.identity_type) ? var.identity_ids : null
   }
 
-  role_based_access_control_enabled = true
+  role_based_access_control_enabled = var.role_based_access_control_enabled
 
-  azure_active_directory_role_based_access_control {
-    azure_rbac_enabled = true
+  dynamic "azure_active_directory_role_based_access_control" {
+    for_each = var.azure_active_directory_role_based_access_control_enabled ? [true] : []
+    content {
+      azure_rbac_enabled = var.azure_rbac_enabled
+    }
   }
 
   network_profile {
     network_plugin    = var.network_plugin
     network_policy    = var.network_policy
-    load_balancer_sku = "standard"
+    load_balancer_sku = var.load_balancer_sku
     outbound_type     = var.outbound_type
   }
 
@@ -50,13 +53,32 @@ resource "azurerm_kubernetes_cluster" "this" {
 
   lifecycle {
     precondition {
-      condition     = var.default_node_pool_min_count <= var.default_node_pool_node_count && var.default_node_pool_node_count <= var.default_node_pool_max_count
-      error_message = "The default node pool node_count must be between min_count and max_count."
+      condition = !var.default_node_pool_enable_auto_scaling || (
+        var.default_node_pool_min_count <= var.default_node_pool_node_count &&
+        var.default_node_pool_node_count <= var.default_node_pool_max_count
+      )
+      error_message = "When autoscaling is enabled, node_count must be between min_count and max_count."
     }
 
     precondition {
-      condition     = (var.identity_type == "SystemAssigned" && length(var.identity_ids) == 0) || (var.identity_type == "UserAssigned" && length(var.identity_ids) > 0)
-      error_message = "Use no identity_ids with SystemAssigned, and provide at least one user-assigned identity ID with UserAssigned."
+      condition = (
+        var.identity_type == "SystemAssigned" && length(var.identity_ids) == 0
+      ) || (
+        var.identity_type == "UserAssigned" && length(var.identity_ids) > 0
+      ) || (
+        var.identity_type == "SystemAssigned, UserAssigned" && length(var.identity_ids) > 0
+      )
+      error_message = "Provide identity_ids only for UserAssigned or SystemAssigned, UserAssigned identity modes."
+    }
+
+    precondition {
+      condition     = !var.azure_rbac_enabled || (var.role_based_access_control_enabled && var.azure_active_directory_role_based_access_control_enabled)
+      error_message = "Azure RBAC requires Kubernetes RBAC and the Microsoft Entra RBAC integration block to be enabled."
+    }
+
+    precondition {
+      condition     = !var.workload_identity_enabled || var.oidc_issuer_enabled
+      error_message = "Workload Identity requires the OIDC issuer to be enabled."
     }
   }
 }
