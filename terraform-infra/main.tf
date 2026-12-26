@@ -111,11 +111,11 @@ module "aks" {
   identity_type = var.aks_identity_type
   identity_ids  = var.aks_user_assigned_identity_ids
 
-  kubernetes_version        = var.aks_kubernetes_version
+  kubernetes_version        = var.aks_kubernetes_version\n  node_provisioning_mode    = var.aks_node_provisioning_mode\n  node_provisioning_default_node_pools = var.aks_node_provisioning_default_node_pools
   sku_tier                  = var.aks_sku_tier
   private_cluster_enabled   = var.aks_private_cluster_enabled
   local_account_disabled    = var.aks_local_account_disabled
-  automatic_channel_upgrade = var.aks_automatic_channel_upgrade
+  automatic_upgrade_channel  = var.aks_automatic_upgrade_channel
 
   role_based_access_control_enabled                   = var.aks_role_based_access_control_enabled
   azure_active_directory_role_based_access_control_enabled = var.aks_entra_rbac_enabled
