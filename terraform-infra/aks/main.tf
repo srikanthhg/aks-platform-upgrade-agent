@@ -10,7 +10,12 @@ resource "azurerm_kubernetes_cluster" "this" {
   local_account_disabled    = var.local_account_disabled
   automatic_upgrade_channel  = var.automatic_upgrade_channel
 
-  node_provisioning_profile {\n    mode                = var.node_provisioning_mode\n    default_node_pools  = var.node_provisioning_default_node_pools\n  }\n\n  default_node_pool {
+  node_provisioning_profile {
+    mode                = var.node_provisioning_mode
+    default_node_pools  = var.node_provisioning_default_node_pools
+  }
+
+  default_node_pool {
     name                         = var.default_node_pool_name
     vm_size                      = var.default_node_pool_vm_size
     node_count                   = var.default_node_pool_node_count
