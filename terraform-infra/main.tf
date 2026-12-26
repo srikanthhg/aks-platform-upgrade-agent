@@ -1,3 +1,34 @@
+
+module "aks" {
+  source = "./aks"
+
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  name                = "aks-upgrade-agent"
+  dns_prefix          = "aks-upgrade-agent"
+
+  # Existing dedicated subnet for AKS nodes; provide its ID in terraform.tfvars.
+  vnet_subnet_id = var.aks_subnet_id
+
+  private_cluster_enabled = true
+  local_account_disabled  = true
+  sku_tier                = "Standard"
+
+  default_node_pool_node_count = 2
+  default_node_pool_min_count  = 2
+  default_node_pool_max_count  = 5
+
+  oidc_issuer_enabled       = true
+  workload_identity_enabled = true
+  azure_policy_enabled      = true
+
+  tags = {
+    environment = "dev"
+    managed_by  = "terraform"
+    workload    = "aks-platform-upgrade-agent"
+  }
+}
+
 resource "azurerm_container_app_environment" "shared" {
   name                = var.container_app_environment_name
   resource_group_name = var.resource_group_name
