@@ -6,9 +6,6 @@ container_registry_server      = "docker.io"
 container_registry_username    = "srikanthhg"
 container_registry_password_name = "docker-hub-password"
 
-# Set this to the actual browser origin after the frontend hostname is known.
-cors_allowed_origins = "https://<frontend-fqdn>"
-
 container_apps = {
   frontend-ui = {
     image  = "srikanthhg/aks-upgrade-agent-frontend:latest"
@@ -63,14 +60,6 @@ container_apps = {
   }
 }
 
-container_secrets = {
-  "docker-hub-password" = ""
-  "tenant-id"           = ""
-  "frontend-client-id"  = ""
-  "backend-api-scope"   = ""
-  "postgres-password"   = ""
-}
-
 # PostgreSQL: private endpoint mode. The private endpoint subnet must be distinct
 # from any PostgreSQL delegated subnet. Delegated subnet is unused in this mode.
 postgres_server_name                        = "myaksupgrade"
@@ -117,7 +106,7 @@ openai_identity = {
   identity_ids = []
 }
 openai_public_network_access_enabled      = true
-openai_local_auth_enabled                 = true
+openai_local_auth_enabled                 = false
 openai_outbound_network_access_restricted = false
 openai_deployment_name = "gpt-4-1"
 openai_deployments = {
