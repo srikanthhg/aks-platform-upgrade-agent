@@ -92,9 +92,9 @@ resource "azurerm_postgresql_flexible_server_active_directory_administrator" "th
   server_name         = azurerm_postgresql_flexible_server.this.name
   resource_group_name = var.resource_group_name
   tenant_id           = var.postgres_active_directory_tenant_id
-  object_id           = var.entra_administrator.object_id
-  principal_name      = var.entra_administrator.principal_name
-  principal_type      = var.entra_administrator.principal_type
+  object_id           = try(var.entra_administrator.object_id, null)
+  principal_name      = try(var.entra_administrator.principal_name, null)
+  principal_type      = try(var.entra_administrator.principal_type, null)
 
   depends_on = [azurerm_postgresql_flexible_server.this]
 }
