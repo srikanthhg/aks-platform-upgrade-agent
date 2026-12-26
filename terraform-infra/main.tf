@@ -11,7 +11,7 @@ module "container_apps" {
   resource_group_name              = var.resource_group_name
   container_app_environment_id     = azurerm_container_app_environment.shared.id
   container_app_name               = each.key
-  app                              = each.value\n  identity                         = each.value.identity
+  app = merge(each.value, {\n    environment_variables = merge(each.value.environment_variables, contains(["backend-api", "background-worker"], each.key) ? {\n      POSTGRES_HOST       = module.postgres.postgres_host_name\n      POSTGRES_PORT       = "5432"\n      POSTGRES_DB         = var.postgres_app_database\n      POSTGRES_USER       = var.postgres_app_username\n      POSTGRES_AUTH_MODE  = "password"\n      AZURE_OPENAI_ENDPOINT   = module.openai.endpoint\n      AZURE_OPENAI_DEPLOYMENT = var.openai_deployment_name\n      AZURE_OPENAI_AUTH_MODE  = "managed_identity"\n      AZURE_AUTH_MODE         = "managed_identity"\n    } : {}, each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {})\n    secret_environment_variables = merge(each.value.secret_environment_variables, contains(["backend-api", "background-worker"], each.key) ? { POSTGRES_PASSWORD = "postgres-password" } : {})\n    secret_names = setunion(each.value.secret_names, contains(["backend-api", "background-worker"], each.key) ? ["postgres-password"] : [])\n  })\n  identity                         = each.value.identity
   container_registry_server        = var.container_registry_server
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
