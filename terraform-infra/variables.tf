@@ -519,3 +519,18 @@ variable "container_app_environment_zone_redundancy_enabled" {
   type        = bool
   default     = false
 }
+
+variable "container_app_environment_workload_profile_name" {
+  description = "Name of the Container Apps workload profile."
+  type        = string
+  default     = "Consumption"
+}
+variable "container_app_environment_workload_profile_type" {
+  description = "Container Apps workload profile type."
+  type        = string
+  default     = "Consumption"
+  validation {
+    condition     = contains(["Consumption", "D4", "D8", "D16", "D32", "E4", "E8", "E16", "E32"], var.container_app_environment_workload_profile_type)
+    error_message = "Unsupported Container Apps workload profile type."
+  }
+}
