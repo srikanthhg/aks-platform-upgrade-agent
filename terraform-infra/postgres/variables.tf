@@ -27,6 +27,10 @@ variable "delegated_subnet_id" {
 variable "private_dns_zone_name" {
   description = "Fully qualified private DNS zone name appropriate for the selected PostgreSQL networking mode."
   type        = string
+  validation {
+    condition     = endswith(var.private_dns_zone_name, ".postgres.database.azure.com")
+    error_message = "The PostgreSQL private DNS zone must end with .postgres.database.azure.com."
+  }
 }
 
 variable "private_dns_zone_virtual_network_link_name" {
@@ -61,6 +65,10 @@ variable "postgres_storage_tier" {
   description = "PostgreSQL storage performance tier."
   type        = string
   default     = "P6"
+  validation {
+    condition     = contains(["P4", "P6", "P10", "P15", "P20", "P30", "P40", "P50"], var.postgres_storage_tier)
+    error_message = "Unsupported PostgreSQL storage tier."
+  }
 }
 
 variable "postgres_storage_type" {
@@ -77,6 +85,10 @@ variable "enable_private_endpoint" {
   description = "Create a private endpoint for PostgreSQL instead of delegated-subnet VNet integration."
   type        = bool
   default     = true
+  validation {
+    condition     = var.enable_private_endpoint || var.delegated_subnet_id != null
+    error_message = "delegated_subnet_id is required when private endpoint mode is disabled."
+  }
 }
 
 variable "postgres_backup_retention_days" {
@@ -100,8 +112,10 @@ variable "identity" {
     identity_ids = []
   }
   validation {
-    condition = contains(["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], var.identity.type)
-    error_message = "identity.type must be None, SystemAssigned, UserAssigned, or SystemAssigned, UserAssigned."
+    condition = contains(["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], var.identity.type) && (
+      contains(["None", "SystemAssigned"], var.identity.type) ? length(var.identity.identity_ids) == 0 : length(var.identity.identity_ids) > 0
+    )
+    error_message = "Use no identity_ids for None or SystemAssigned; provide identity_ids for UserAssigned identity modes."
   }
 }
 
