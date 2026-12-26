@@ -82,8 +82,8 @@ module "private_endpoint" {
 resource "azurerm_postgresql_flexible_server_database" "application" {
   name      = var.application_database_name
   server_id = azurerm_postgresql_flexible_server.this.id
-  charset   = "UTF8"
-  collation = "en_US.utf8"
+  charset   = var.application_database_charset
+  collation = var.application_database_collation
 }
 
 resource "azurerm_postgresql_flexible_server_active_directory_administrator" "this" {
