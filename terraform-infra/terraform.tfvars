@@ -99,9 +99,9 @@ postgres_enable_private_endpoint         = true
 postgres_private_endpoint_name           = "myPostgresEndpoint"
 private_endpoint_subnet_id               = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet/subnets/default2"
 postgres_private_service_connection_name = "myPostgresConnection"
-postgres_private_subresource_names = ["postgresqlServer"]
-postgres_dns_zone_group_name       = "aksupgradeagent"
-postgres_private_connection_manual = false
+postgres_private_subresource_names       = ["postgresqlServer"]
+postgres_dns_zone_group_name             = "aksupgradeagent"
+postgres_private_connection_manual       = false
 postgres_tags = {
   environment = "dev"
   managed_by  = "terraform"
@@ -139,7 +139,7 @@ openai_tags = {
 }
 
 # Required network inputs are supplied after confirming the dedicated subnets.
-aks_identity_type = "SystemAssigned"
+aks_identity_type              = "SystemAssigned"
 aks_user_assigned_identity_ids = []
 aks_tags = {
   environment = "dev"
