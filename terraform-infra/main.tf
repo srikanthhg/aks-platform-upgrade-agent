@@ -1,42 +1,56 @@
 resource "azurerm_container_app_environment" "shared" {
-  name                = var.container_app_environment_name
-  resource_group_name = var.resource_group_name
-  location                         = var.location
-  infrastructure_subnet_id         = var.container_app_environment_infrastructure_subnet_id
-  internal_load_balancer_enabled   = var.container_app_environment_internal_load_balancer_enabled
-  zone_redundancy_enabled          = var.container_app_environment_zone_redundancy_enabled
+  name                         = var.container_app_environment_name
+  resource_group_name          = var.resource_group_name
+  location                     = var.location
+  infrastructure_subnet_id     = var.container_app_environment_infrastructure_subnet_id
+  internal_load_balancer_enabled = var.container_app_environment_internal_load_balancer_enabled
+  zone_redundancy_enabled      = var.container_app_environment_zone_redundancy_enabled
 }
 
 module "container_apps" {
   for_each = var.container_apps
   source   = "./container_app module"
 
-  resource_group_name              = var.resource_group_name
-  container_app_environment_id     = azurerm_container_app_environment.shared.id
-  container_app_name               = each.key
+  resource_group_name          = var.resource_group_name
+  container_app_environment_id = azurerm_container_app_environment.shared.id
+  container_app_name           = each.key
+
   app = merge(each.value, {
-    environment_variables = merge(each.value.environment_variables, contains(["backend-api", "background-worker"], each.key) ? {
-      POSTGRES_HOST       = module.postgres.postgres_host_name
-      POSTGRES_PORT       = "5432"
-      POSTGRES_DB         = var.postgres_app_database
-      POSTGRES_USER       = var.postgres_app_username
-      POSTGRES_AUTH_MODE  = "password"
-      AZURE_OPENAI_ENDPOINT   = module.openai.endpoint
-      AZURE_OPENAI_DEPLOYMENT = var.openai_deployment_name
-      AZURE_OPENAI_AUTH_MODE  = "managed_identity"
-      AZURE_SUBSCRIPTION_ID   = var.azure_subscription_id
-      ALLOW_REAL_UPGRADES     = "false"
-      DEFAULT_DRY_RUN         = "true"
-      AI_ADVISOR_ENABLED      = "true"
-      POSTGRES_SSLMODE        = "require"
-    } : {}, each.key == "background-worker" ? { AZURE_AUTH_MODE = "managed_identity" } : {}, each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {})
-    secret_environment_variables = merge(each.value.secret_environment_variables, contains(["backend-api", "background-worker"], each.key) ? { POSTGRES_PASSWORD = "postgres-password" } : {})
-    secret_names = setunion(each.value.secret_names, contains(["backend-api", "background-worker"], each.key) ? ["postgres-password"] : [])
+    environment_variables = merge(
+      each.value.environment_variables,
+      contains(["backend-api", "background-worker"], each.key) ? {
+        POSTGRES_HOST            = module.postgres.postgres_host_name
+        POSTGRES_PORT            = "5432"
+        POSTGRES_DB              = var.postgres_app_database
+        POSTGRES_USER            = var.postgres_app_username
+        POSTGRES_AUTH_MODE       = "password"
+        POSTGRES_SSLMODE         = "require"
+        AZURE_OPENAI_ENDPOINT    = module.openai.endpoint
+        AZURE_OPENAI_DEPLOYMENT  = var.openai_deployment_name
+        AZURE_OPENAI_AUTH_MODE   = "managed_identity"
+        AZURE_SUBSCRIPTION_ID    = var.azure_subscription_id
+        ALLOW_REAL_UPGRADES      = "false"
+        DEFAULT_DRY_RUN          = "true"
+        AI_ADVISOR_ENABLED       = "true"
+      } : {},
+      each.key == "background-worker" ? { AZURE_AUTH_MODE = "managed_identity" } : {},
+      each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {}
+    )
+    secret_environment_variables = merge(
+      each.value.secret_environment_variables,
+      contains(["backend-api", "background-worker"], each.key) ? { POSTGRES_PASSWORD = "postgres-password" } : {}
+    )
+    secret_names = setunion(
+      each.value.secret_names,
+      contains(["backend-api", "background-worker"], each.key) ? ["postgres-password"] : []
+    )
   })
+
   identity                         = each.value.identity
   container_registry_server        = var.container_registry_server
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
+
   secrets = merge(
     {
       for secret_name in each.value.secret_names :
@@ -64,8 +78,8 @@ module "postgres" {
   postgres_admin_username                    = var.postgres_admin_username
   postgres_admin_password                    = var.postgres_admin_password
   postgres_storage_mb                        = var.postgres_storage_mb
-  postgres_storage_tier                      = var.postgres_storage_tier
-  postgres_storage_type                      = var.postgres_storage_type
+  postgres_storage_tier                       = var.postgres_storage_tier
+  postgres_storage_type                       = var.postgres_storage_type
   postgres_backup_retention_days              = var.postgres_backup_retention_days
   postgres_sku_name                           = var.postgres_sku_name
   postgres_zone                               = var.postgres_zone
@@ -114,13 +128,13 @@ module "aks" {
   identity_type = var.aks_identity_type
   identity_ids  = var.aks_user_assigned_identity_ids
 
-  kubernetes_version        = var.aks_kubernetes_version
-  node_provisioning_mode    = var.aks_node_provisioning_mode
+  kubernetes_version         = var.aks_kubernetes_version
+  node_provisioning_mode     = var.aks_node_provisioning_mode
   node_provisioning_default_node_pools = var.aks_node_provisioning_default_node_pools
-  sku_tier                  = var.aks_sku_tier
-  private_cluster_enabled   = var.aks_private_cluster_enabled
-  local_account_disabled    = var.aks_local_account_disabled
-  automatic_upgrade_channel  = var.aks_automatic_upgrade_channel
+  sku_tier                   = var.aks_sku_tier
+  private_cluster_enabled    = var.aks_private_cluster_enabled
+  local_account_disabled     = var.aks_local_account_disabled
+  automatic_upgrade_channel = var.aks_automatic_upgrade_channel
 
   role_based_access_control_enabled                   = var.aks_role_based_access_control_enabled
   azure_active_directory_role_based_access_control_enabled = var.aks_entra_rbac_enabled
@@ -128,16 +142,16 @@ module "aks" {
   azure_active_directory_role_based_access_control_admin_group_object_ids = var.aks_entra_admin_group_object_ids
   azure_active_directory_role_based_access_control_tenant_id              = var.aks_entra_tenant_id
 
-  default_node_pool_name                 = var.aks_default_node_pool_name
-  default_node_pool_vm_size              = var.aks_default_node_pool_vm_size
-  default_node_pool_node_count           = var.aks_default_node_pool_node_count
-  default_node_pool_enable_auto_scaling  = var.aks_default_node_pool_enable_auto_scaling
-  default_node_pool_min_count            = var.aks_default_node_pool_min_count
-  default_node_pool_max_count            = var.aks_default_node_pool_max_count
-  default_node_pool_max_pods             = var.aks_default_node_pool_max_pods
-  default_node_pool_os_disk_size_gb      = var.aks_default_node_pool_os_disk_size_gb
-  default_node_pool_type                 = var.aks_default_node_pool_type
-  temporary_name_for_rotation            = var.aks_temporary_name_for_rotation
+  default_node_pool_name                = var.aks_default_node_pool_name
+  default_node_pool_vm_size             = var.aks_default_node_pool_vm_size
+  default_node_pool_node_count          = var.aks_default_node_pool_node_count
+  default_node_pool_enable_auto_scaling = var.aks_default_node_pool_enable_auto_scaling
+  default_node_pool_min_count           = var.aks_default_node_pool_min_count
+  default_node_pool_max_count           = var.aks_default_node_pool_max_count
+  default_node_pool_max_pods            = var.aks_default_node_pool_max_pods
+  default_node_pool_os_disk_size_gb     = var.aks_default_node_pool_os_disk_size_gb
+  default_node_pool_type                = var.aks_default_node_pool_type
+  temporary_name_for_rotation           = var.aks_temporary_name_for_rotation
 
   network_plugin    = var.aks_network_plugin
   network_policy    = var.aks_network_policy
@@ -150,11 +164,11 @@ module "aks" {
   tags                      = var.aks_tags
 }
 
-# Grant the backend and worker identities permission to invoke the configured
-# Azure OpenAI deployment. AKS permissions are intentionally not granted here;
-# those must be scoped to the operational model and approved separately.
 resource "azurerm_role_assignment" "openai_user" {
-  for_each = { for name, app in var.container_apps : name => app if contains(["backend-api", "background-worker"], name) && app.identity.type == "SystemAssigned" }
+  for_each = {
+    for name, app in var.container_apps : name => app
+    if contains(["backend-api", "background-worker"], name) && app.identity.type == "SystemAssigned"
+  }
 
   scope                = module.openai.id
   role_definition_name = var.openai_consumer_role_definition_name
