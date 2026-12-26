@@ -19,11 +19,15 @@ resource "azurerm_container_app" "module" {
   }
   registry {
     server               = var.container_registry_server
-    username             = var.container_registry_username
-    password_secret_name = var.container_registry_password_name
+    identity             = var.container_registry_identity
+    username             = var.container_registry_identity == null ? var.container_registry_username : null
+    password_secret_name = var.container_registry_identity == null ? var.container_registry_password_name : null
   }
 
   template {
+    min_replicas = var.app.min_replicas
+    max_replicas = var.app.max_replicas
+
     container {
       name    = var.container_app_name
       image   = var.app.image
@@ -49,7 +53,14 @@ resource "azurerm_container_app" "module" {
     }
   }
 
-  revision_mode = "Single"
+  revision_mode = var.app.revision_mode
+
+  lifecycle {
+    precondition {
+      condition     = var.container_registry_identity != null || (var.container_registry_username != null && var.container_registry_password_name != null)
+      error_message = "Provide either a registry managed identity or registry username and password secret name."
+    }
+  }
 
   dynamic "ingress" {
     for_each = var.app.ingress == null ? [] : [var.app.ingress]
