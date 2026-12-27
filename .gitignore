@@ -33,3 +33,8 @@ data/*
 
 
 ignoreimages/
+
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform-infra/.terraform/
+terraform-infra/.terraform.lock.hcl

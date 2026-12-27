@@ -103,10 +103,7 @@ variable "postgres_private_dns_link_name" {
   description = "Name of the PostgreSQL private DNS zone VNet link."
   type        = string
 }
-variable "virtual_network_id" {
-  description = "VNet resource ID linked to the PostgreSQL private DNS zone."
-  type        = string
-}
+
 variable "postgres_admin_username" {
   description = "PostgreSQL administrator username. Required when password authentication is enabled."
   type        = string
@@ -201,10 +198,7 @@ variable "postgres_private_endpoint_name" {
   description = "PostgreSQL private endpoint name."
   type        = string
 }
-variable "private_endpoint_subnet_id" {
-  description = "Subnet ID dedicated to private endpoints."
-  type        = string
-}
+
 variable "postgres_private_service_connection_name" {
   description = "PostgreSQL private service connection name."
   type        = string
@@ -296,10 +290,6 @@ variable "openai_tags" {
   default     = {}
 }
 
-variable "aks_subnet_id" {
-  description = "Resource ID of an existing dedicated AKS node subnet."
-  type        = string
-}
 variable "aks_identity_type" {
   description = "AKS managed identity mode."
   type        = string
@@ -534,10 +524,6 @@ variable "aks_node_provisioning_default_node_pools" {
   default     = "None"
 }
 
-variable "container_app_environment_infrastructure_subnet_id" {
-  description = "Dedicated delegated subnet ID in the VNet used to reach private PostgreSQL and AKS endpoints."
-  type        = string
-}
 variable "container_app_environment_internal_load_balancer_enabled" {
   description = "Whether the Container Apps environment has only an internal load balancer. Keep false when the frontend must be internet-facing."
   type        = bool

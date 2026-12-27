@@ -153,3 +153,6 @@ common_managed_identity_name   = "myManagedIdentity-eastus"
 postgres_delegated_subnet_name = "default"
 key_vault_name                 = "myAksUpgradeKeyVault"
 private_endpoint_subnet_name   = "subnet-pep"
+container_secrets = {
+  
+}
