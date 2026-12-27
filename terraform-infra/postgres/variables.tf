@@ -232,6 +232,11 @@ variable "application_database_charset" {
   default     = "UTF8"
 }
 
+variable "private_endpoint_location" {
+  description = "Region of the VNet that holds the private endpoint."
+  type        = string
+}
+
 variable "application_database_collation" {
   description = "Collation used by the application database."
   type        = string

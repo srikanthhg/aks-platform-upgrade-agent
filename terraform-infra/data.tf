@@ -3,12 +3,12 @@ data "azuread_service_principal" "example" {
 }
 
 
-data "azurerm_virtual_network" "example" {
+data "azurerm_virtual_network" "example" { # eastus2
   name                = var.postgres_virtual_network_name
   resource_group_name = var.resource_group_name
 }
 
-data "azurerm_virtual_network" "example2" {
+data "azurerm_virtual_network" "example2" { # eastus
   name                = "myvnet"
   resource_group_name = var.resource_group_name
 }
@@ -29,6 +29,11 @@ data "azurerm_subnet" "all_subnets" { # myvnet subnets
   name                 = each.value
   virtual_network_name = data.azurerm_virtual_network.example2.name
   resource_group_name  = var.resource_group_name
+}
+
+data "azurerm_container_registry" "this" {
+  name                = var.acr_name
+  resource_group_name = var.resource_group_name
 }
 
 data "azurerm_key_vault" "example" {
