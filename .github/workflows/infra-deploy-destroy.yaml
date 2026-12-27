@@ -67,17 +67,34 @@ jobs:
               run: terraform -chdir=terraform-infra init
 
             - name: Terraform Plan
+              env:
+                ACTION: ${{ inputs.action }}
               run: |
-                RESOURCE=$(echo ${{ github.event.inputs.action }} | awk -F'-' '{print $2}')
-                echo "Performing action: ${{ github.event.inputs.action }} on resource: $RESOURCE"
-                if [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]] || [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
-                  terraform -chdir=terraform-infra plan
-                elif [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]] || [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
-                  terraform -chdir=terraform-infra plan -target=module.$RESOURCE
+                OP=$(echo "$ACTION" | awk -F'-' '{print $1}')
+                RESOURCE=$(echo "$ACTION" | awk '{sub(/^[^-]+-/, ""); print}')
+                echo "Performing plan for: $ACTION (operation: $OP, resource: $RESOURCE)"
+
+                case "$RESOURCE" in
+                all)            TARGET="" ;;
+                postgres)       TARGET="-target=module.postgres" ;;
+                container-apps) TARGET="-target=module.containerapps" ;; # Update if named module.container_apps
+                aks)            TARGET="-target=module.aks" ;;           # Update if named module.aks_cluster
+                openai)         TARGET="-target=module.openai" ;;        # Update if named module.openai_resources
+                *)
+                    echo "Invalid action: $ACTION"
+                    exit 1
+                    ;;
+                esac
+
+                if [[ "$OP" == "deploy" ]]; then
+                terraform -chdir=terraform-infra plan $TARGET
+                elif [[ "$OP" == "destroy" ]]; then
+                terraform -chdir=terraform-infra plan -destroy $TARGET
                 else
-                  echo "Invalid action: ${{ github.event.inputs.action }}"
-                  exit 1
+                echo "Invalid operation: $OP"
+                exit 1
                 fi
+
                    
 
     terraform-apply:
@@ -116,28 +133,36 @@ jobs:
             - name: Terraform Init
               run: terraform -chdir=terraform-infra init
 
-            - name: Terraform Apply
+            - name: Terraform Apply / Destroy
+              env:
+                ACTION: ${{ inputs.action }}
               run: |
-                RESOURCE=$(echo ${{ github.event.inputs.action }} | awk -F'-' '{print $2}')
-                echo "Performing action: ${{ github.event.inputs.action }} on resource: $RESOURCE"
+                OP=$(echo "$ACTION" | awk -F'-' '{print $1}')
+                RESOURCE=$(echo "$ACTION" | awk '{sub(/^[^-]+-/, ""); print}')
+                echo "Performing action: $ACTION on resource: $RESOURCE"
 
-                if [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]]; then
-                    echo "Deploying all resources"
-                    terraform -chdir=terraform-infra apply -auto-approve
-                    echo "Deployment of $RESOURCE completed successfully."
-                elif [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
-                    echo "Destroying all resources"
-                    terraform -chdir=terraform-infra destroy -auto-approve
-                    echo "Destruction of $RESOURCE completed successfully."
-                elif [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]]; then
-                    echo "Deploying specific resource: module.$RESOURCE"
-                    terraform -chdir=terraform-infra apply -target=module.$RESOURCE -auto-approve
-                    echo "Deployment of $RESOURCE completed successfully."
-                elif [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
-                    echo "Destroying specific resource: module.$RESOURCE"
-                    terraform -chdir=terraform-infra destroy -target=module.$RESOURCE -auto-approve
-                    echo "Destruction of $RESOURCE completed successfully."
+                # Map input names to exact Terraform module names from main.tf
+                case "$RESOURCE" in
+                all)            TARGET="" ;;
+                postgres)       TARGET="-target=module.postgres" ;;
+                container-apps) TARGET="-target=module.containerapps" ;; # Update if named module.container_apps
+                aks)            TARGET="-target=module.aks" ;;           # Update if named module.aks_cluster
+                openai)         TARGET="-target=module.openai" ;;        # Update if named module.openai_resources
+                *)
+                    echo "Invalid action: $ACTION"
+                    exit 1
+                    ;;
+                esac
+
+                if [[ "$OP" == "deploy" ]]; then
+                echo "Deploying ${TARGET:-all resources}..."
+                terraform -chdir=terraform-infra apply $TARGET -auto-approve
+                elif [[ "$OP" == "destroy" ]]; then
+                echo "Destroying ${TARGET:-all resources}..."
+                terraform -chdir=terraform-infra destroy $TARGET -auto-approve
                 else
-                  echo "Invalid action: ${{ github.event.inputs.action }}"
-                  exit 1
+                echo "Invalid operation: $OP"
+                exit 1
                 fi
+
+                echo "Action $ACTION completed successfully."
