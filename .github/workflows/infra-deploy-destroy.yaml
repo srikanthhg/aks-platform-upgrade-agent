@@ -29,7 +29,7 @@ jobs:
     terraform:
         environment: myRG
         name: Terraform Plan (${{ github.event.inputs.action }})
-        runs-on: ubuntu-latest
+        runs-on: gh-runner-vm-01
         steps:
             - name: Azure CLI Login
               uses: azure/login@v3
@@ -72,7 +72,7 @@ jobs:
     terraform-apply:
         name: Terraform ${{ github.event.inputs.action }}
         needs: terraform
-        runs-on: ubuntu-latest
+        runs-on: gh-runner-vm-01
         environment: myRG
         steps:
             - name: Azure CLI Login
