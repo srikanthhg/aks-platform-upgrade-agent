@@ -2,8 +2,8 @@ resource_group_name   = "myRG"
 location              = "eastus"
 azure_subscription_id = "2cab150b-4433-4b0e-95a8-fabb980b3485"
 
-container_app_environment_name   = "my-container-agent-env"
-acr_name = "upgradeagent" # name only, without .azurecr.io
+container_app_environment_name = "my-container-agent-env"
+acr_name                       = "upgradeagent" # name only, without .azurecr.io
 
 container_apps = {
   frontend-ui = {
@@ -20,9 +20,9 @@ container_apps = {
     ]
 
     secret_environment_variables = {
-      ENTRA_TENANT_ID  = "tenant-id"
-      ENTRA_CLIENT_ID  = "frontend-client-id"
-      API_SCOPE        = "backend-api-scope"
+      ENTRA_TENANT_ID = "tenant-id"
+      ENTRA_CLIENT_ID = "frontend-client-id"
+      API_SCOPE       = "backend-api-scope"
     }
 
     ingress = {
@@ -141,8 +141,8 @@ openai_tags = {
 }
 
 # Required network inputs are supplied after confirming the dedicated subnets.
-aks_identity_type              = "UserAssigned"
-aks_subnet_name                = "Subnet-4" # a myvnet subnet other than Subnet-1 and subnet-pep
+aks_identity_type = "UserAssigned"
+aks_subnet_name   = "Subnet-4" # a myvnet subnet other than Subnet-1 and subnet-pep
 
 # Lets the worker read the cluster and run upgrades.
 aks_agent_azure_role_definition_name = "Contributor"
@@ -160,9 +160,9 @@ postgres_delegated_subnet_name = "default"
 key_vault_name                 = "myAksUpgradeKeyVault"
 private_endpoint_subnet_name   = "subnet-pep"
 container_secrets = {
-  "tenant-id"           = ""
-  "frontend-client-id"  = ""
-  "backend-api-scope"   = ""
-  "api-audience"        = ""
+  "tenant-id"          = ""
+  "frontend-client-id" = ""
+  "backend-api-scope"  = ""
+  "api-audience"       = ""
 }
 cors_allowed_origins = ""

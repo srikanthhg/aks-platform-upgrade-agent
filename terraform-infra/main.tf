@@ -121,7 +121,7 @@ module "postgres" {
   postgres_dns_zone_group_name    = var.postgres_dns_zone_group_name
   is_manual_connection            = var.postgres_private_connection_manual
   tags                            = var.postgres_tags
-  depends_on = [azurerm_role_assignment.keyvault]
+  depends_on                      = [azurerm_role_assignment.keyvault]
 }
 
 module "openai" {
