@@ -71,7 +71,7 @@ jobs:
         name: Terraform ${{ github.event.inputs.action }}
         needs: terraform
         runs-on: ubuntu-latest
-        environment: approve
+        environment: myRG
         steps:
             - name: Azure CLI Login
               uses: azure/login@v3
