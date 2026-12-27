@@ -156,3 +156,4 @@ private_endpoint_subnet_name   = "subnet-pep"
 container_secrets = {
   
 }
+cors_allowed_origins = ""
