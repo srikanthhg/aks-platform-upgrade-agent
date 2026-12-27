@@ -27,6 +27,7 @@ permissions:
 
 jobs:
     terraform:
+        environment: myRG
         name: Terraform Plan (${{ github.event.inputs.action }})
         runs-on: ubuntu-latest
         steps:
@@ -74,11 +75,12 @@ jobs:
         environment: myRG
         steps:
             - name: Azure CLI Login
-              uses: azure/login@v2
+              uses: azure/login@v3
               with:
                 client-id: ${{ secrets.AZ_CLIENT_ID }}
                 tenant-id: ${{ secrets.AZ_TENANT_ID }}
                 subscription-id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
+
 
             - name: Azure CLI script
               uses: azure/cli@v2
