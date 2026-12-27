@@ -2,7 +2,7 @@ resource "azurerm_container_app_environment" "shared" {
   name                           = var.container_app_environment_name
   resource_group_name            = var.resource_group_name
   location                       = var.location
-  infrastructure_subnet_id       = data.azurerm_subnet.all_subnets[1].id
+  infrastructure_subnet_id       = data.azurerm_subnet.all_subnets[Subnet-1].id
   internal_load_balancer_enabled = var.container_app_environment_internal_load_balancer_enabled
   zone_redundancy_enabled        = var.container_app_environment_zone_redundancy_enabled
 
@@ -110,7 +110,7 @@ module "postgres" {
   }
   enable_private_endpoint         = var.postgres_enable_private_endpoint
   private_endpoint_name           = var.postgres_private_endpoint_name
-  pe_subnet_id                    = data.azurerm_subnet.all_subnets[0].id
+  pe_subnet_id                    = data.azurerm_subnet.all_subnets[subnet-pep].id
   private_service_connection_name = var.postgres_private_service_connection_name
   subresource_names               = var.postgres_private_subresource_names
   postgres_dns_zone_group_name    = var.postgres_dns_zone_group_name
@@ -144,7 +144,7 @@ module "aks" {
   location                                                                = var.location
   name                                                                    = var.aks_name
   dns_prefix                                                              = var.aks_dns_prefix
-  vnet_subnet_id                                                          = data.azurerm_subnet.all_subnets[1].id
+  vnet_subnet_id                                                          = data.azurerm_subnet.all_subnets["Subnet-1"].id
   identity_type                                                           = var.aks_identity_type
   identity_ids                                                            = var.aks_user_assigned_identity_ids
   kubernetes_version                                                      = var.aks_kubernetes_version
