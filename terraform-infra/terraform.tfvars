@@ -80,33 +80,24 @@ container_apps = {
 
 # PostgreSQL private endpoint mode. The endpoint subnet must be separate from
 # the delegated subnet used by VNet-integrated PostgreSQL (not used in this mode).
-postgres_server_name                   = "myaksupgrade"
-postgres_version                       = "18"
-postgres_delegated_subnet_id           = null
-postgres_private_dns_zone_name         = "privatelink.postgres.database.azure.com"
-postgres_private_dns_link_name         = "aks-upgrade-agent-postgres-link"
-virtual_network_id                     = data.azurerm_virtual_network.example.id
-postgres_admin_username                = "postgres"
-postgres_admin_password                = data.azurerm_key_vault_secret.postgres_admin_password.value
-postgres_storage_mb                    = 32768
-postgres_storage_tier                  = "P6"
-postgres_storage_type                  = "Premium_LRS"
-postgres_backup_retention_days         = 7
-postgres_sku_name                      = "GP_Standard_D2ds_v6"
-postgres_zone                          = null
-postgres_public_network_access_enabled = false
-postgres_active_directory_auth_enabled = false
-postgres_password_auth_enabled         = true
-postgres_app_auth_mode                 = "password"
-postgres_identity = {
-  type = "SystemAssigned"
-  identity_ids = [
-    data.azurerm_managed_identity.example.id
-  ]
-}
+postgres_server_name                     = "myaksupgrade"
+postgres_version                         = "18"
+postgres_delegated_subnet_id             = null
+postgres_private_dns_zone_name           = "privatelink.postgres.database.azure.com"
+postgres_private_dns_link_name           = "aks-upgrade-agent-postgres-link"
+postgres_admin_username                  = "postgres"
+postgres_storage_mb                      = 32768
+postgres_storage_tier                    = "P6"
+postgres_storage_type                    = "Premium_LRS"
+postgres_backup_retention_days           = 7
+postgres_sku_name                        = "GP_Standard_D2ds_v6"
+postgres_zone                            = null
+postgres_public_network_access_enabled   = false
+postgres_active_directory_auth_enabled   = false
+postgres_password_auth_enabled           = true
+postgres_app_auth_mode                   = "password"
 postgres_enable_private_endpoint         = true
 postgres_private_endpoint_name           = "myPostgresEndpoint"
-private_endpoint_subnet_id               = data.azurerm_subnet.private_endpoint_subnet.id
 postgres_private_service_connection_name = "myPostgresConnection"
 postgres_private_subresource_names       = ["postgresqlServer"]
 postgres_dns_zone_group_name             = "aksupgradeagent"

@@ -88,9 +88,9 @@ module "postgres" {
   delegated_subnet_id                        = var.postgres_delegated_subnet_id
   private_dns_zone_name                      = var.postgres_private_dns_zone_name
   private_dns_zone_virtual_network_link_name = var.postgres_private_dns_link_name
-  virtual_network_id                         = var.virtual_network_id
+  virtual_network_id                         = data.azurerm_virtual_network.example.id
   postgres_admin_username                    = var.postgres_admin_username
-  postgres_admin_password                    = var.postgres_admin_password
+  postgres_admin_password                    = data.azurerm_key_vault_secret.postgres_admin_password.value
   postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id
   entra_administrator                        = var.postgres_entra_administrator
   postgres_storage_mb                        = var.postgres_storage_mb
@@ -102,15 +102,20 @@ module "postgres" {
   postgres_public_network_access_enabled     = var.postgres_public_network_access_enabled
   postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
-  identity                                   = var.postgres_identity
-  enable_private_endpoint                    = var.postgres_enable_private_endpoint
-  private_endpoint_name                      = var.postgres_private_endpoint_name
-  pe_subnet_id                               = var.private_endpoint_subnet_id
-  private_service_connection_name            = var.postgres_private_service_connection_name
-  subresource_names                          = var.postgres_private_subresource_names
-  postgres_dns_zone_group_name               = var.postgres_dns_zone_group_name
-  is_manual_connection                       = var.postgres_private_connection_manual
-  tags                                       = var.postgres_tags
+  identity = {
+    type = "SystemAssigned"
+    identity_ids = [
+      data.azurerm_managed_identity.example.id
+    ]
+  }
+  enable_private_endpoint         = var.postgres_enable_private_endpoint
+  private_endpoint_name           = var.postgres_private_endpoint_name
+  pe_subnet_id                    = data.azurerm_subnet.private_endpoint_subnet.id
+  private_service_connection_name = var.postgres_private_service_connection_name
+  subresource_names               = var.postgres_private_subresource_names
+  postgres_dns_zone_group_name    = var.postgres_dns_zone_group_name
+  is_manual_connection            = var.postgres_private_connection_manual
+  tags                            = var.postgres_tags
 }
 
 module "openai" {
