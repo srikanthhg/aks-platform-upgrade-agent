@@ -30,6 +30,22 @@ jobs:
         name: Terraform Plan (${{ github.event.inputs.action }})
         runs-on: ubuntu-latest
         steps:
+            - name: Azure CLI Login
+              uses: azure/login@v3
+              with:
+                client-id: ${{ secrets.AZ_CLIENT_ID }}
+                tenant-id: ${{ secrets.AZ_TENANT_ID }}
+                subscription-id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
+
+            - name: Azure CLI script
+              uses: azure/cli@v2
+              with:
+                azcliversion: latest
+                inlineScript: |
+                    az account show
+                    #  You can write your Azure CLI inline scripts here.
+
+
             - name: Checkout repository
               uses: actions/checkout@v7
               with:  
@@ -57,6 +73,21 @@ jobs:
         runs-on: ubuntu-latest
         environment: approve
         steps:
+            - name: Azure CLI Login
+              uses: azure/login@v3
+              with:
+                client-id: ${{ secrets.AZ_CLIENT_ID }}
+                tenant-id: ${{ secrets.AZ_TENANT_ID }}
+                subscription-id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
+
+            - name: Azure CLI script
+              uses: azure/cli@v2
+              with:
+                azcliversion: latest
+                inlineScript: |
+                    az account show
+                    #  You can write your Azure CLI inline scripts here.
+
             - name: Checkout repository
               uses: actions/checkout@v7
               with:  
