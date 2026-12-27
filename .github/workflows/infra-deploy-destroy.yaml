@@ -31,9 +31,6 @@ jobs:
         name: Terraform Plan (${{ github.event.inputs.action }})
         runs-on: gh-runner-vm-01
         steps:
-            - name: Azure CLI script file
-              run: curl -fsSL 'https://azurecliprod.blob.core.windows.net/$root/deb_install.sh' | sudo bash
-
             - name: Azure CLI Login
               uses: azure/login@v3
               with:
