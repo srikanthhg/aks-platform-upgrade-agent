@@ -602,3 +602,29 @@ variable "postgres_app_database_collation" {
   type        = string
   default     = "en_US.utf8"
 }
+
+# data.tf variables
+variable "postgres_virtual_network_name" {
+  description = "Name of the existing virtual network."
+  type        = string
+}
+
+variable "common_managed_identity_name" {
+  description = "Name of the existing managed identity."
+  type        = string
+}
+
+variable "postgres_delegated_subnet_name" {
+  description = "Name of the delegated subnet for PostgreSQL."
+  type        = string
+}
+
+variable "key_vault_name" {
+  description = "Name of the existing Azure Key Vault."
+  type        = string
+}
+
+variable "private_endpoint_subnet_name" {
+  description = "Name of the subnet dedicated to private endpoints."
+  type        = string
+}

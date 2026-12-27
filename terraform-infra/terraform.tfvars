@@ -1,5 +1,5 @@
 resource_group_name   = "myRG"
-location              = "eastus2"
+location              = "eastus"
 azure_subscription_id = "2cab150b-4433-4b0e-95a8-fabb980b3485"
 
 container_app_environment_name   = "my-container-agent-env"
@@ -85,8 +85,9 @@ postgres_version                       = "18"
 postgres_delegated_subnet_id           = null
 postgres_private_dns_zone_name         = "privatelink.postgres.database.azure.com"
 postgres_private_dns_link_name         = "aks-upgrade-agent-postgres-link"
-virtual_network_id                     = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet"
+virtual_network_id                     = data.azurerm_virtual_network.example.id
 postgres_admin_username                = "postgres"
+postgres_admin_password                = data.azurerm_key_vault_secret.postgres_admin_password.value
 postgres_storage_mb                    = 32768
 postgres_storage_tier                  = "P6"
 postgres_storage_type                  = "Premium_LRS"
@@ -99,11 +100,13 @@ postgres_password_auth_enabled         = true
 postgres_app_auth_mode                 = "password"
 postgres_identity = {
   type         = "SystemAssigned"
-  identity_ids = []
+  identity_ids = [
+    data.azurerm_managed_identity.example.id
+  ]
 }
 postgres_enable_private_endpoint         = true
 postgres_private_endpoint_name           = "myPostgresEndpoint"
-private_endpoint_subnet_id               = "/subscriptions/2cab150b-4433-4b0e-95a8-fabb980b3485/resourceGroups/myRG/providers/Microsoft.Network/virtualNetworks/myRG-vnet/subnets/default2"
+private_endpoint_subnet_id               = data.azurerm_subnet.private_endpoint_subnet.id
 postgres_private_service_connection_name = "myPostgresConnection"
 postgres_private_subresource_names       = ["postgresqlServer"]
 postgres_dns_zone_group_name             = "aksupgradeagent"
@@ -152,3 +155,10 @@ aks_tags = {
   managed_by  = "terraform"
   workload    = "aks-platform-upgrade-agent"
 }
+
+# data.tf variables
+postgres_virtual_network_name  = "myRG-vnet"
+common_managed_identity_name   = "myManagedIdentity-eastus"
+postgres_delegated_subnet_name = "default"
+key_vault_name                 = "myKeyVault"
+private_endpoint_subnet_name = "subnet-pep"

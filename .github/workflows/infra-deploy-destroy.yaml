@@ -1,0 +1,91 @@
+name: Infra Deploy/Destroy
+run-name: ${{github.actor}} ${{github.event_name}} infra - ${{ inputs.action}}
+
+on:
+    workflow_dispatch:
+        inputs:
+            action:
+                description: 'Action to perform'
+                required: true
+                default: 'deploy-all'
+                type: choice
+                options:
+                    - deploy-all
+                    - destroy-all
+                    - deploy-postgres
+                    - destroy-postgres
+                    - deploy-containerapps
+                    - destroy-containerapps
+                    - deploy-aks
+                    - destroy-aks
+                    - deploy-openai
+                    - destroy-openai
+
+permissions:
+  id-token: write # Needed if using Azure OIDC login
+  contents: read
+
+jobs:
+    terraform:
+        name: Terraform Plan (${{ github.event.inputs.action }})
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:  
+                sparse-checkout: terraform-infra/**
+
+            - name: Set up Terraform
+              uses: hashicorp/setup-terraform@v4
+
+            - name: Terraform Init
+              run: terraform -chdir=terraform-infra init
+
+            - name: Terraform Plan
+              run: |
+                if [[ ${{ github.event.inputs.action }} == 'deploy-*' ]] || [[ ${{ github.event.inputs.action }} == 'destroy-*' ]]; then
+                  terraform -chdir=terraform-infra plan
+                else
+                  echo "Invalid action: ${{ github.event.inputs.action }}"
+                  exit 1
+                fi
+                   
+
+    terraform-apply:
+        name: Terraform ${{ github.event.inputs.action }}
+        needs: terraform
+        runs-on: ubuntu-latest
+        environment: approve
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:  
+                sparse-checkout: terraform-infra/**
+
+            - name: Set up Terraform
+              uses: hashicorp/setup-terraform@v4
+
+            - name: Terraform Init
+              run: terraform -chdir=terraform-infra init
+
+            - name: Terraform Apply
+              run: |
+                RESOURCE=$(echo ${{ github.event.inputs.action }} | awk -F'-' '{print $2}')
+                echo "Performing action: ${{ github.event.inputs.action }} on resource: $RESOURCE"
+
+                if [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]]; then
+                    terraform -chdir=terraform-infra apply -auto-approve
+                    echo "Deployment of $RESOURCE completed successfully."
+                elif [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
+                    terraform -chdir=terraform-infra destroy -auto-approve
+                    echo "Destruction of $RESOURCE completed successfully."
+                elif [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]]; then
+                    terraform -chdir=terraform-infra apply -target=module.$RESOURCE -auto-approve
+                    echo "Deployment of $RESOURCE completed successfully."
+                elif [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
+                    terraform -chdir=terraform-infra destroy -target=module.$RESOURCE -auto-approve
+                    echo "Destruction of $RESOURCE completed successfully."
+                else
+                  echo "Invalid action: ${{ github.event.inputs.action }}"
+                  exit 1
+                fi
