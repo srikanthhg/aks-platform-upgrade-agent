@@ -103,12 +103,12 @@ module "postgres" {
   postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
   identity = {
-    type = "SystemAssigned"
-    identity_ids = []
-    user_assigned_identities = {
-      vaue = data.azurerm_user_assigned_identity.example.id
-    }
+    type = "SystemAssigned, UserAssigned"
+    identity_ids = [
+      data.azurerm_user_assigned_identity.example.id
+    ]
   }
+
   enable_private_endpoint         = var.postgres_enable_private_endpoint
   private_endpoint_name           = var.postgres_private_endpoint_name
   pe_subnet_id                    = data.azurerm_subnet.private_endpoint_subnet.id
