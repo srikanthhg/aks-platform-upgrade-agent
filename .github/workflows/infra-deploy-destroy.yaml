@@ -31,6 +31,14 @@ jobs:
         name: Terraform Plan (${{ github.event.inputs.action }})
         runs-on: gh-runner-vm-01
         steps:
+            - name: Azure CLI script file
+              uses: azure/cli@v2
+              with:
+                azcliversion: 2.30.0
+                inlineScript: |
+                  chmod +x $GITHUB_WORKSPACE/sampleScript.sh
+                  $GITHUB_WORKSPACE/sampleScript.sh
+
             - name: Azure CLI Login
               uses: azure/login@v3
               with:
@@ -45,6 +53,8 @@ jobs:
                 inlineScript: |
                     az account show
                     #  You can write your Azure CLI inline scripts here.
+
+
 
 
             - name: Checkout repository
