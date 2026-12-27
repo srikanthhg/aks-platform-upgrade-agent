@@ -50,7 +50,7 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v7
               with: 
-                repository: aks-platform-upgrade-agent 
+                repository: srikanthhg/aks-platform-upgrade-agent 
                 sparse-checkout: terraform-infra/**
 
             - name: Set up Terraform
@@ -94,7 +94,7 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v7
               with:
-                repository: aks-platform-upgrade-agent
+                repository: srikanthhg/aks-platform-upgrade-agent
                 sparse-checkout: terraform-infra/**
 
             - name: Set up Terraform
