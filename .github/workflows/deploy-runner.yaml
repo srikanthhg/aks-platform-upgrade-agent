@@ -26,6 +26,7 @@ permissions:
 
 jobs:
   provision-vm:
+    environment: myRG
     runs-on: ubuntu-latest
     env:
       RG_NAME: ${{ inputs.resource_group }}
