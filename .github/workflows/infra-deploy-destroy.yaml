@@ -121,16 +121,17 @@ jobs:
                 RESOURCE=$(echo ${{ github.event.inputs.action }} | awk -F'-' '{print $2}')
                 echo "Performing action: ${{ github.event.inputs.action }} on resource: $RESOURCE"
 
-                if [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]]; then
+                if [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]]; then
                     terraform -chdir=terraform-infra apply -auto-approve
                     echo "Deployment of $RESOURCE completed successfully."
-                elif [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
+                elif [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
                     terraform -chdir=terraform-infra destroy -auto-approve
                     echo "Destruction of $RESOURCE completed successfully."
-                elif [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]]; then
+                elif [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]]; then
+                    echo "Deploying specific resource: module.$RESOURCE"
                     terraform -chdir=terraform-infra apply -target=module.$RESOURCE -auto-approve
                     echo "Deployment of $RESOURCE completed successfully."
-                elif [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
+                elif [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
                     terraform -chdir=terraform-infra destroy -target=module.$RESOURCE -auto-approve
                     echo "Destruction of $RESOURCE completed successfully."
                 else
