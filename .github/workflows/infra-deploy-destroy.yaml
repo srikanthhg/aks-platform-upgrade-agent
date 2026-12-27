@@ -70,9 +70,9 @@ jobs:
               run: |
                 RESOURCE=$(echo ${{ github.event.inputs.action }} | awk -F'-' '{print $2}')
                 echo "Performing action: ${{ github.event.inputs.action }} on resource: $RESOURCE"
-                if [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]] || [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
+                if [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]] || [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
                   terraform -chdir=terraform-infra plan
-                elif [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]] || [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
+                elif [[ ${{ github.event.inputs.action }} == "deploy-$RESOURCE" ]] || [[ ${{ github.event.inputs.action }} == "destroy-$RESOURCE" ]]; then
                   terraform -chdir=terraform-infra plan -target=module.$RESOURCE
                 else
                   echo "Invalid action: ${{ github.event.inputs.action }}"
