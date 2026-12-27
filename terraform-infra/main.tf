@@ -58,13 +58,16 @@ module "containerapps" {
   container_registry_server        = var.container_registry_server
   container_registry_username      = var.container_registry_username
   container_registry_password_name = var.container_registry_password_name
-  container_registry_identity      = var.container_registry_identity
+  container_registry_identity      = coalesce(
+  var.container_registry_identity,
+  data.azurerm_user_assigned_identity.example.id
+)
 
   secrets = merge(
     {
       for secret_name in each.value.secret_names :
       secret_name => var.container_secrets[secret_name]
-      if !(var.container_registry_identity != null && secret_name == "docker-hub-password")
+      if !(data.azurerm_user_assigned_identity.example.id != null && secret_name == "docker-hub-password")
     },
     contains(["backend-api", "background-worker"], each.key) && var.postgres_app_auth_mode == "password" ? {
       "postgres-password" = coalesce(var.postgres_app_password, data.azurerm_key_vault_secret.postgres_admin_password.value)

@@ -154,6 +154,9 @@ postgres_delegated_subnet_name = "default"
 key_vault_name                 = "myAksUpgradeKeyVault"
 private_endpoint_subnet_name   = "subnet-pep"
 container_secrets = {
-  secret_name = ""
+  tenant_id = "tenant-id"
+  frontend_client_id = "frontend-client-id"
+  backend_api_scope = "backend-api-scope"
+  backend_api_host = "backend-api-host"
 }
 cors_allowed_origins = ""
