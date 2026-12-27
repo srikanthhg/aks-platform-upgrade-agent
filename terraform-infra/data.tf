@@ -21,7 +21,7 @@ data "azurerm_subnet" "example" {
 
 data "azurerm_subnet" "all_subnets" { # myvnet subnets
   for_each             = toset(data.azurerm_virtual_network.example2.subnets)
-  name                 = var.private_endpoint_subnet_name
+  name                 = each.value
   virtual_network_name = data.azurerm_virtual_network.example2.name
   resource_group_name  = var.resource_group_name
 }
