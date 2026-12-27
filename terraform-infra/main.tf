@@ -67,7 +67,7 @@ module "containerapps" {
       if !(var.container_registry_identity != null && secret_name == "docker-hub-password")
     },
     contains(["backend-api", "background-worker"], each.key) && var.postgres_app_auth_mode == "password" ? {
-      "postgres-password" = coalesce(var.postgres_app_password, var.postgres_admin_password)
+      "postgres-password" = coalesce(var.postgres_app_password, data.azurerm_key_vault_secret.postgres_admin_password.value)
     } : {},
     contains(["backend-api", "background-worker"], each.key) && var.openai_auth_mode == "api_key" ? {
       "azure-openai-api-key" = var.container_secrets["azure-openai-api-key"]

@@ -110,13 +110,7 @@ variable "postgres_admin_username" {
   default     = null
   nullable    = true
 }
-variable "postgres_admin_password" {
-  description = "PostgreSQL administrator password; pass securely and do not commit it."
-  type        = string
-  sensitive   = true
-  default     = null
-  nullable    = true
-}
+
 variable "postgres_storage_mb" {
   description = "PostgreSQL allocated storage in MB."
   type        = number
