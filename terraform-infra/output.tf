@@ -1,7 +1,7 @@
 output "container_app_endpoint" {
   description = "The endpoint for each Container App with ingress enabled."
   value = {
-    for name, app in module.container_apps : name => app.container_app_endpoint
+    for name, app in module.containerapps : name => app.container_app_endpoint
   }
 }
 

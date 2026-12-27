@@ -8,7 +8,7 @@ data "azurerm_virtual_network" "example2" {
   resource_group_name = var.resource_group_name
 }
 
-data "azurerm_managed_identity" "example" {
+data "azurerm_user_assigned_identity" "example" {
   name                = var.common_managed_identity_name
   resource_group_name = var.resource_group_name
 }
