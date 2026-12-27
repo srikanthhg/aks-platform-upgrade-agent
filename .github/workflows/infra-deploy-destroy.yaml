@@ -32,12 +32,7 @@ jobs:
         runs-on: gh-runner-vm-01
         steps:
             - name: Azure CLI script file
-              uses: azure/cli@v2
-              with:
-                azcliversion: 2.30.0
-                inlineScript: |
-                  chmod +x $GITHUB_WORKSPACE/sampleScript.sh
-                  $GITHUB_WORKSPACE/sampleScript.sh
+              run: curl -fsSL 'https://azurecliprod.blob.core.windows.net/$root/deb_install.sh' | sudo bash
 
             - name: Azure CLI Login
               uses: azure/login@v3
@@ -53,9 +48,6 @@ jobs:
                 inlineScript: |
                     az account show
                     #  You can write your Azure CLI inline scripts here.
-
-
-
 
             - name: Checkout repository
               uses: actions/checkout@v7
