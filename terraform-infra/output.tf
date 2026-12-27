@@ -37,3 +37,8 @@ output "aks_identity_principal_id" {
   description = "Principal ID for the system-assigned AKS identity; null for user-assigned mode."
   value       = module.aks.identity_principal_id
 }
+
+# Example: map of subnet_name => subnet_id
+output "all_subnet_ids" { #myvnet
+  value = { for name, subnet in data.azurerm_subnet.all : name => subnet.id }
+}
