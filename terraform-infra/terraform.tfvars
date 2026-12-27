@@ -142,7 +142,7 @@ openai_tags = {
 
 # Required network inputs are supplied after confirming the dedicated subnets.
 aks_identity_type              = "UserAssigned"
-aks_subnet_name                = "Subnet-1" # a myvnet subnet other than Subnet-1 and subnet-pep
+aks_subnet_name                = "Subnet-4" # a myvnet subnet other than Subnet-1 and subnet-pep
 
 # Lets the worker read the cluster and run upgrades.
 aks_agent_azure_role_definition_name = "Contributor"

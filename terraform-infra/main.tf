@@ -151,7 +151,7 @@ module "aks" {
   dns_prefix                                                              = var.aks_dns_prefix
   vnet_subnet_id                                                          = data.azurerm_subnet.all_subnets[var.aks_subnet_name].id
   identity_type                                                           = var.aks_identity_type
-  identity_ids                                                            = module.azurerm_user_assigned_identity.example.id
+  identity_ids                                                            = [data.azurerm_user_assigned_identity.example.id]
   kubernetes_version                                                      = var.aks_kubernetes_version
   node_provisioning_mode                                                  = var.aks_node_provisioning_mode
   node_provisioning_default_node_pools                                    = var.aks_node_provisioning_default_node_pools
