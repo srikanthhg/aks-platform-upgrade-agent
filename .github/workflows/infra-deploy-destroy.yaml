@@ -68,8 +68,12 @@ jobs:
 
             - name: Terraform Plan
               run: |
-                if [[ ${{ github.event.inputs.action }} == 'deploy-*' ]] || [[ ${{ github.event.inputs.action }} == 'destroy-*' ]]; then
+                RESOURCE=$(echo ${{ github.event.inputs.action }} | awk -F'-' '{print $2}')
+                echo "Performing action: ${{ github.event.inputs.action }} on resource: $RESOURCE"
+                if [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]] || [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
                   terraform -chdir=terraform-infra plan
+                elif [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]] || [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
+                  terraform -chdir=terraform-infra plan -target=module.$RESOURCE
                 else
                   echo "Invalid action: ${{ github.event.inputs.action }}"
                   exit 1
@@ -106,6 +110,8 @@ jobs:
 
             - name: Set up Terraform
               uses: hashicorp/setup-terraform@v4
+              with:
+                terraform_wrapper: false
 
             - name: Terraform Init
               run: terraform -chdir=terraform-infra init
