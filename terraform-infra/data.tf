@@ -6,7 +6,6 @@ data "azuread_service_principal" "example" {
 data "azurerm_virtual_network" "example" { # eastus2
   name                = var.postgres_virtual_network_name
   resource_group_name = var.resource_group_name
-  location            = "eastus2"
 }
 
 data "azurerm_virtual_network" "example2" { # eastus
