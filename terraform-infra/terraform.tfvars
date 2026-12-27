@@ -99,7 +99,7 @@ postgres_active_directory_auth_enabled = false
 postgres_password_auth_enabled         = true
 postgres_app_auth_mode                 = "password"
 postgres_identity = {
-  type         = "SystemAssigned"
+  type = "SystemAssigned"
   identity_ids = [
     data.azurerm_managed_identity.example.id
   ]

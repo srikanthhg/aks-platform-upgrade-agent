@@ -103,14 +103,14 @@ module "postgres" {
   postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
   identity                                   = var.postgres_identity
-  enable_private_endpoint         = var.postgres_enable_private_endpoint
-  private_endpoint_name           = var.postgres_private_endpoint_name
-  pe_subnet_id                    = var.private_endpoint_subnet_id
-  private_service_connection_name = var.postgres_private_service_connection_name
-  subresource_names               = var.postgres_private_subresource_names
-  postgres_dns_zone_group_name    = var.postgres_dns_zone_group_name
-  is_manual_connection            = var.postgres_private_connection_manual
-  tags                            = var.postgres_tags
+  enable_private_endpoint                    = var.postgres_enable_private_endpoint
+  private_endpoint_name                      = var.postgres_private_endpoint_name
+  pe_subnet_id                               = var.private_endpoint_subnet_id
+  private_service_connection_name            = var.postgres_private_service_connection_name
+  subresource_names                          = var.postgres_private_subresource_names
+  postgres_dns_zone_group_name               = var.postgres_dns_zone_group_name
+  is_manual_connection                       = var.postgres_private_connection_manual
+  tags                                       = var.postgres_tags
 }
 
 module "openai" {
