@@ -3,31 +3,26 @@ location              = "eastus"
 azure_subscription_id = "2cab150b-4433-4b0e-95a8-fabb980b3485"
 
 container_app_environment_name   = "my-container-agent-env"
-container_registry_server        = "docker.io"
-container_registry_username      = "srikanthhg"
-container_registry_password_name = "docker-hub-password"
+acr_name = "upgradeagent" # name only, without .azurecr.io
 
 container_apps = {
   frontend-ui = {
-    image        = "srikanthhg/aks-upgrade-agent-frontend:latest"
+    image        = "aks-upgrade-agent-frontend:latest"
     cpu          = "0.5"
     memory       = "1Gi"
     min_replicas = 0
     max_replicas = 5
 
     secret_names = [
-      "docker-hub-password",
       "tenant-id",
       "frontend-client-id",
       "backend-api-scope",
-      "backend-api-host",
     ]
 
     secret_environment_variables = {
       ENTRA_TENANT_ID  = "tenant-id"
       ENTRA_CLIENT_ID  = "frontend-client-id"
       API_SCOPE        = "backend-api-scope"
-      BACKEND_API_HOST = "backend-api-host"
     }
 
     ingress = {
@@ -38,7 +33,7 @@ container_apps = {
   }
 
   backend-api = {
-    image        = "srikanthhg/aks-upgrade-agent-backend:latest"
+    image        = "aks-upgrade-agent-backend:latest"
     cpu          = "0.5"
     memory       = "1Gi"
     min_replicas = 1
@@ -52,10 +47,10 @@ container_apps = {
 
     secret_environment_variables = {
       ENTRA_TENANT_ID = "tenant-id"
-      ENTRA_AUDIENCE  = "backend-api-scope"
+      ENTRA_AUDIENCE  = "api-audience"
     }
 
-    secret_names = ["docker-hub-password", "tenant-id", "backend-api-scope"]
+    secret_names = ["tenant-id", "api-audience"]
 
     ingress = {
       target_port      = 8000
@@ -64,17 +59,24 @@ container_apps = {
   }
 
   background-worker = {
-    image        = "srikanthhg/aks-upgrade-agent-worker:latest"
+    image        = "aks-upgrade-agent-worker:latest"
     cpu          = "0.5"
     memory       = "1Gi"
     min_replicas = 1
     max_replicas = 3
 
     environment_variables = {
-      APP_ENVIRONMENT = "production"
+      APP_ENVIRONMENT     = "production"
+      AUTH_MODE           = "entra_id"
+      ENTRA_REQUIRED_ROLE = "AKS.Upgrade.Operator"
     }
 
-    secret_names = ["docker-hub-password"]
+    secret_environment_variables = {
+      ENTRA_TENANT_ID = "tenant-id"
+      ENTRA_AUDIENCE  = "api-audience"
+    }
+
+    secret_names = ["tenant-id", "api-audience"]
   }
 }
 
@@ -130,7 +132,7 @@ openai_deployments = {
     model_name    = "gpt-4.1"
     model_version = "2025-04-14"
     sku_name      = "Standard"
-    capacity      = 1
+    capacity      = 10
   }
 }
 openai_tags = {
@@ -139,8 +141,12 @@ openai_tags = {
 }
 
 # Required network inputs are supplied after confirming the dedicated subnets.
-aks_identity_type              = "SystemAssigned"
-aks_user_assigned_identity_ids = []
+aks_identity_type              = "UserAssigned"
+aks_subnet_name                = "Subnet-4" # a myvnet subnet other than Subnet-1 and subnet-pep
+
+# Lets the worker read the cluster and run upgrades.
+aks_agent_azure_role_definition_name = "Contributor"
+# aks_user_assigned_identity_ids = []
 aks_tags = {
   environment = "dev"
   managed_by  = "terraform"
@@ -154,9 +160,9 @@ postgres_delegated_subnet_name = "default"
 key_vault_name                 = "myAksUpgradeKeyVault"
 private_endpoint_subnet_name   = "subnet-pep"
 container_secrets = {
-  tenant_id = "tenant-id"
-  frontend_client_id = "frontend-client-id"
-  backend_api_scope = "backend-api-scope"
-  backend_api_host = "backend-api-host"
+  "tenant-id"           = ""
+  "frontend-client-id"  = ""
+  "backend-api-scope"   = ""
+  "api-audience"        = ""
 }
 cors_allowed_origins = ""

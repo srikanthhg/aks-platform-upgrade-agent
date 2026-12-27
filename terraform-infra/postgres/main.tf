@@ -68,7 +68,7 @@ module "private_endpoint" {
 
   enabled                         = var.enable_private_endpoint
   resource_group_name             = var.resource_group_name
-  location                        = var.location
+  location                        = var.private_endpoint_location
   subnet_id                       = var.pe_subnet_id
   private_connection_resource_id  = azurerm_postgresql_flexible_server.this.id
   private_endpoint_name           = var.private_endpoint_name

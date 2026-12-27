@@ -2,7 +2,7 @@ resource "azurerm_container_app_environment" "shared" {
   name                           = var.container_app_environment_name
   resource_group_name            = var.resource_group_name
   location                       = var.location
-  infrastructure_subnet_id       = data.azurerm_subnet.all_subnets["Subnet-1"].id
+  infrastructure_subnet_id       = data.azurerm_subnet.all_subnets[var.aca_subnet_name].id
   internal_load_balancer_enabled = var.container_app_environment_internal_load_balancer_enabled
   zone_redundancy_enabled        = var.container_app_environment_zone_redundancy_enabled
 
@@ -13,14 +13,16 @@ resource "azurerm_container_app_environment" "shared" {
 }
 
 module "containerapps" {
-  for_each = var.container_apps
-  source   = "./container_app module"
+  for_each   = var.container_apps
+  source     = "./container_app module"
+  depends_on = [module.postgres, azurerm_role_assignment.acr_pull] # database and pull access must exist first
 
   resource_group_name          = var.resource_group_name
   container_app_environment_id = azurerm_container_app_environment.shared.id
   container_app_name           = each.key
 
   app = merge(each.value, {
+    image = "${data.azurerm_container_registry.this.login_server}/${each.value.image}"
     environment_variables = merge(
       each.value.environment_variables,
       contains(["backend-api", "background-worker"], each.key) ? {
@@ -40,7 +42,8 @@ module "containerapps" {
       } : {},
       var.azure_managed_identity_client_id != null ? { AZURE_MANAGED_IDENTITY_CLIENT_ID = var.azure_managed_identity_client_id } : {},
       each.key == "background-worker" ? { AZURE_AUTH_MODE = "managed_identity" } : {},
-      each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = var.cors_allowed_origins } : {}
+      each.key == "backend-api" ? { CORS_ALLOWED_ORIGINS = coalesce(var.cors_allowed_origins, "https://frontend-ui.${azurerm_container_app_environment.shared.default_domain}") } : {},
+      each.key == "frontend-ui" ? { BACKEND_API_HOST = "backend-api.internal.${azurerm_container_app_environment.shared.default_domain}" } : {}
     )
     secret_environment_variables = merge(
       each.value.secret_environment_variables,
@@ -54,20 +57,18 @@ module "containerapps" {
     )
   })
 
-  identity                         = each.value.identity
-  container_registry_server        = var.container_registry_server
-  container_registry_username      = var.container_registry_username
-  container_registry_password_name = var.container_registry_password_name
-  container_registry_identity      = coalesce(
-  var.container_registry_identity,
-  data.azurerm_user_assigned_identity.example.id
-)
+  # The system identity is used for Azure access; the shared user identity only pulls images from ACR.
+  identity = {
+    type         = "SystemAssigned, UserAssigned"
+    identity_ids = [data.azurerm_user_assigned_identity.example.id]
+  }
+  container_registry_server   = data.azurerm_container_registry.this.login_server
+  container_registry_identity = data.azurerm_user_assigned_identity.example.id
 
   secrets = merge(
     {
       for secret_name in each.value.secret_names :
       secret_name => var.container_secrets[secret_name]
-      if !(data.azurerm_user_assigned_identity.example.id != null && secret_name == "docker-hub-password")
     },
     contains(["backend-api", "background-worker"], each.key) && var.postgres_app_auth_mode == "password" ? {
       "postgres-password" = coalesce(var.postgres_app_password, data.azurerm_key_vault_secret.postgres_admin_password.value)
@@ -91,7 +92,8 @@ module "postgres" {
   delegated_subnet_id                        = var.postgres_delegated_subnet_id
   private_dns_zone_name                      = var.postgres_private_dns_zone_name
   private_dns_zone_virtual_network_link_name = var.postgres_private_dns_link_name
-  virtual_network_id                         = data.azurerm_virtual_network.example.id
+  virtual_network_id                         = data.azurerm_virtual_network.example.id # the VNet the apps run in
+  private_endpoint_location                  = data.azurerm_virtual_network.example.location
   postgres_admin_username                    = var.postgres_admin_username
   postgres_admin_password                    = data.azurerm_key_vault_secret.postgres_admin_password.value
   postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id
@@ -147,9 +149,9 @@ module "aks" {
   location                                                                = var.location
   name                                                                    = var.aks_name
   dns_prefix                                                              = var.aks_dns_prefix
-  vnet_subnet_id                                                          = data.azurerm_subnet.all_subnets["Subnet-1"].id
+  vnet_subnet_id                                                          = data.azurerm_subnet.all_subnets[var.aks_subnet_name].id
   identity_type                                                           = var.aks_identity_type
-  identity_ids                                                            = var.aks_user_assigned_identity_ids
+  identity_ids                                                            = [data.azurerm_user_assigned_identity.example.id]
   kubernetes_version                                                      = var.aks_kubernetes_version
   node_provisioning_mode                                                  = var.aks_node_provisioning_mode
   node_provisioning_default_node_pools                                    = var.aks_node_provisioning_default_node_pools
@@ -215,6 +217,50 @@ resource "azurerm_role_assignment" "aks_agent_kubernetes" {
   scope                = module.aks.id
   role_definition_name = var.aks_agent_kubernetes_role_definition_name
   principal_id         = module.containerapps[each.key].identity_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "aks_network" {
+  count = var.aks_identity_type == "UserAssigned" ? 1 : 0
+
+  scope                = data.azurerm_subnet.all_subnets[var.aks_subnet_name].id
+  role_definition_name = "Network Contributor"
+  principal_id         = module.aks.identity_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Read access to only what the health checks query, including cluster-scoped nodes.
+resource "azurerm_role_definition" "agent_reader" {
+  count = var.aks_azure_rbac_enabled ? 1 : 0
+
+  name              = "aks-upgrade-agent-reader"
+  scope             = module.aks.id
+  assignable_scopes = [module.aks.id]
+
+  permissions {
+    data_actions = [
+      "Microsoft.ContainerService/managedClusters/nodes/read",
+      "Microsoft.ContainerService/managedClusters/pods/read",
+      "Microsoft.ContainerService/managedClusters/persistentvolumeclaims/read",
+      "Microsoft.ContainerService/managedClusters/events/read",
+      "Microsoft.ContainerService/managedClusters/policy/poddisruptionbudgets/read",
+    ]
+  }
+}
+
+resource "azurerm_role_assignment" "agent_reader" {
+  count = var.aks_azure_rbac_enabled ? 1 : 0
+
+  scope              = module.aks.id
+  role_definition_id = azurerm_role_definition.agent_reader[0].role_definition_resource_id
+  principal_id       = module.containerapps["background-worker"].identity_principal_id
+  principal_type     = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "acr_pull" {
+  scope                = data.azurerm_container_registry.this.id
+  role_definition_name = "AcrPull"
+  principal_id         = data.azurerm_user_assigned_identity.example.principal_id
   principal_type       = "ServicePrincipal"
 }
 

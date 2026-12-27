@@ -13,29 +13,9 @@ variable "container_app_environment_name" {
   type        = string
 }
 
-variable "container_registry_server" {
-  description = "Container registry server."
+variable "acr_name" {
+  description = "Existing Azure Container Registry in the resource group."
   type        = string
-}
-
-variable "container_registry_username" {
-  description = "Container registry username."
-  type        = string
-  default     = null
-  nullable    = true
-}
-
-variable "container_registry_password_name" {
-  description = "Container App secret name containing the registry password."
-  type        = string
-  default     = null
-  nullable    = true
-}
-variable "container_registry_identity" {
-  description = "System identity or user-assigned identity resource ID for registry authentication."
-  type        = string
-  default     = null
-  nullable    = true
 }
 
 variable "container_secrets" {
@@ -293,11 +273,11 @@ variable "aks_identity_type" {
     error_message = "aks_identity_type must be SystemAssigned or UserAssigned."
   }
 }
-variable "aks_user_assigned_identity_ids" {
-  description = "User-assigned managed identity resource IDs for AKS."
-  type        = list(string)
-  default     = []
-}
+# variable "aks_user_assigned_identity_ids" {
+#   description = "User-assigned managed identity resource IDs for AKS."
+#   type        = list(string)
+#   default     = []
+# }
 
 variable "aks_name" {
   description = "AKS cluster name."
@@ -584,6 +564,21 @@ variable "postgres_app_database_collation" {
 }
 
 # data.tf variables
+variable "aca_subnet_name" {
+  description = "Subnet in myvnet used only by the Container Apps environment."
+  type        = string
+  default     = "Subnet-1"
+}
+
+variable "aks_subnet_name" {
+  description = "Subnet in myvnet for AKS nodes. Must differ from the Container Apps subnet."
+  type        = string
+  validation {
+    condition     = var.aks_subnet_name != var.aca_subnet_name
+    error_message = "AKS and Container Apps cannot share a subnet."
+  }
+}
+
 variable "postgres_virtual_network_name" {
   description = "Name of the existing virtual network."
   type        = string
