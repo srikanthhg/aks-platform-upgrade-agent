@@ -105,7 +105,7 @@ module "postgres" {
   identity = {
     type = "SystemAssigned"
     identity_ids = [
-      data.azurerm_managed_identity.example.id
+      data.azurerm_user_assigned_identity.example.id
     ]
   }
   enable_private_endpoint         = var.postgres_enable_private_endpoint
