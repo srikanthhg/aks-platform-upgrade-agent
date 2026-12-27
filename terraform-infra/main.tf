@@ -12,7 +12,7 @@ resource "azurerm_container_app_environment" "shared" {
   }
 }
 
-module "container_apps" {
+module "containerapps" {
   for_each = var.container_apps
   source   = "./container_app module"
 
@@ -79,7 +79,7 @@ module "postgres" {
   source = "./postgres"
 
   resource_group_name                        = var.resource_group_name
-  location                                   = var.location
+  location                                   = "eastus2"
   postgres_server_name                       = var.postgres_server_name
   application_database_name                  = var.postgres_app_database
   application_database_charset               = var.postgres_app_database_charset
@@ -103,7 +103,6 @@ module "postgres" {
   postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
   identity                                   = var.postgres_identity
-
   enable_private_endpoint         = var.postgres_enable_private_endpoint
   private_endpoint_name           = var.postgres_private_endpoint_name
   pe_subnet_id                    = var.private_endpoint_subnet_id
