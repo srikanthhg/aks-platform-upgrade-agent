@@ -31,6 +31,12 @@ jobs:
         name: Terraform Plan (${{ github.event.inputs.action }})
         runs-on: gh-runner-vm-01
         steps:
+            - name: Install unzip prerequisite
+              run: |
+                if ! command -v unzip >/dev/null 2>&1; then
+                    sudo apt-get update && sudo apt-get install -y unzip
+                fi
+
             - name: Azure CLI Login
               uses: azure/login@v3
               with:
@@ -56,12 +62,12 @@ jobs:
               uses: hashicorp/setup-terraform@v4
 
             - name: Terraform Init
-              run: terraform -chdir=terraform-infra init
+              run: terraform -chdir=aks-platform-upgrade-agent/terraform-infra init
 
             - name: Terraform Plan
               run: |
                 if [[ ${{ github.event.inputs.action }} == 'deploy-*' ]] || [[ ${{ github.event.inputs.action }} == 'destroy-*' ]]; then
-                  terraform -chdir=terraform-infra plan
+                  terraform -chdir=aks-platform-upgrade-agent/terraform-infra plan
                 else
                   echo "Invalid action: ${{ github.event.inputs.action }}"
                   exit 1
@@ -100,7 +106,7 @@ jobs:
               uses: hashicorp/setup-terraform@v4
 
             - name: Terraform Init
-              run: terraform -chdir=terraform-infra init
+              run: terraform -chdir=aks-platform-upgrade-agent/terraform-infra init
 
             - name: Terraform Apply
               run: |
@@ -108,16 +114,16 @@ jobs:
                 echo "Performing action: ${{ github.event.inputs.action }} on resource: $RESOURCE"
 
                 if [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]]; then
-                    terraform -chdir=terraform-infra apply -auto-approve
+                    terraform -chdir=aks-platform-upgrade-agent/terraform-infra apply -auto-approve
                     echo "Deployment of $RESOURCE completed successfully."
                 elif [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
-                    terraform -chdir=terraform-infra destroy -auto-approve
+                    terraform -chdir=aks-platform-upgrade-agent/terraform-infra destroy -auto-approve
                     echo "Destruction of $RESOURCE completed successfully."
                 elif [[ ${{ github.event.inputs.action }} == 'deploy-$RESOURCE' ]]; then
-                    terraform -chdir=terraform-infra apply -target=module.$RESOURCE -auto-approve
+                    terraform -chdir=aks-platform-upgrade-agent/terraform-infra apply -target=module.$RESOURCE -auto-approve
                     echo "Deployment of $RESOURCE completed successfully."
                 elif [[ ${{ github.event.inputs.action }} == 'destroy-$RESOURCE' ]]; then
-                    terraform -chdir=terraform-infra destroy -target=module.$RESOURCE -auto-approve
+                    terraform -chdir=aks-platform-upgrade-agent/terraform-infra destroy -target=module.$RESOURCE -auto-approve
                     echo "Destruction of $RESOURCE completed successfully."
                 else
                   echo "Invalid action: ${{ github.event.inputs.action }}"
