@@ -186,7 +186,7 @@ resource "azurerm_role_assignment" "openai_user" {
 
   scope                = module.openai.id
   role_definition_name = var.openai_consumer_role_definition_name
-  principal_id         = module.container_apps[each.key].identity_principal_id
+  principal_id         = module.containerapps[each.key].identity_principal_id
   principal_type       = "ServicePrincipal"
 }
 
@@ -198,7 +198,7 @@ resource "azurerm_role_assignment" "aks_agent_azure" {
 
   scope                = module.aks.id
   role_definition_name = var.aks_agent_azure_role_definition_name
-  principal_id         = module.container_apps[each.key].identity_principal_id
+  principal_id         = module.containerapps[each.key].identity_principal_id
   principal_type       = "ServicePrincipal"
 }
 
@@ -210,6 +210,6 @@ resource "azurerm_role_assignment" "aks_agent_kubernetes" {
 
   scope                = module.aks.id
   role_definition_name = var.aks_agent_kubernetes_role_definition_name
-  principal_id         = module.container_apps[each.key].identity_principal_id
+  principal_id         = module.containerapps[each.key].identity_principal_id
   principal_type       = "ServicePrincipal"
 }
