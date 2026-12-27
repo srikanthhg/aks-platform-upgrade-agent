@@ -1,3 +1,8 @@
+data "azuread_service_principal" "example" {
+  display_name = "GitHub app"
+}
+
+
 data "azurerm_virtual_network" "example" {
   name                = var.postgres_virtual_network_name
   resource_group_name = var.resource_group_name
