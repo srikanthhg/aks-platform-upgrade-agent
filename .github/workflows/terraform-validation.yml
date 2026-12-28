@@ -15,11 +15,23 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: terraform-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   terraform:
     name: Format and validate Terraform
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    outputs:
+      failed: ${{ steps.report.outputs.failed }}
+      fmt_outcome: ${{ steps.formatting.outcome }}
+      init_outcome: ${{ steps.initialize.outcome }}
+      validate_outcome: ${{ steps.validate.outcome }}
     defaults:
       run:
         working-directory: terraform-infra
@@ -27,6 +39,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -34,10 +48,200 @@ jobs:
           terraform_version: 1.10.5
 
       - name: Check formatting
+        id: formatting
+        continue-on-error: true
         run: terraform fmt -check -diff -recursive
 
       - name: Initialize providers
+        id: initialize
+        continue-on-error: true
         run: terraform init -backend=false -input=false
 
       - name: Validate configuration
+        id: validate
+        if: ${{ always() && steps.initialize.outcome == 'success' }}
+        continue-on-error: true
         run: terraform validate
+
+      - name: Report validation result
+        id: report
+        if: always()
+        env:
+          FMT_OUTCOME: ${{ steps.formatting.outcome }}
+          INIT_OUTCOME: ${{ steps.initialize.outcome }}
+          VALIDATE_OUTCOME: ${{ steps.validate.outcome }}
+        shell: bash
+        run: |
+          if [[ "$FMT_OUTCOME" != "success" || "$INIT_OUTCOME" != "success" || "$VALIDATE_OUTCOME" != "success" ]]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fail validation outside eligible pull requests
+        if: ${{ always() && steps.report.outputs.failed == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) }}
+        run: exit 1
+
+  terraform-fix:
+    name: Apply safe Terraform formatting fix
+    needs: terraform
+    if: ${{ always() && needs.terraform.outputs.failed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: terraform-infra
+
+    steps:
+      - name: Checkout pull request head branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Guard automated fix retries
+        id: guard
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          reason=""
+          if [[ "$GITHUB_RUN_ATTEMPT" -gt 2 ]]; then
+            reason="retry-limit"
+          elif [[ "$(git rev-parse HEAD)" != "$PR_HEAD_SHA" ]]; then
+            reason="head-moved"
+          elif git log -1 --format=%B | grep -Fq '[terraform-validation-fix]'; then
+            reason="fix-commit"
+          fi
+
+          if [[ -n "$reason" ]]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+            echo "reason=none" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fail when the safety guard blocks a fix
+        if: ${{ steps.guard.outputs.allowed == 'false' }}
+        run: |
+          echo "::error::Automatic Terraform repair was blocked by its retry, branch-head, or recursion guard."
+          exit 1
+
+      - name: Apply deterministic formatting and revalidate
+        id: revalidate
+        if: ${{ steps.guard.outputs.allowed == 'true' }}
+        shell: bash
+        run: |
+          set +e
+          terraform fmt -recursive > "$RUNNER_TEMP/terraform-fmt-fix.log" 2>&1
+          fmt_fix_status=$?
+          terraform fmt -check -diff -recursive > "$RUNNER_TEMP/terraform-fmt-check.log" 2>&1
+          fmt_check_status=$?
+          terraform init -backend=false -input=false > "$RUNNER_TEMP/terraform-init.log" 2>&1
+          init_status=$?
+
+          validate_status=not-run
+          if [[ "$init_status" -eq 0 ]]; then
+            terraform validate > "$RUNNER_TEMP/terraform-validate.log" 2>&1
+            validate_status=$?
+          fi
+
+          all_passed=false
+          if [[ "$fmt_fix_status" -eq 0 && "$fmt_check_status" -eq 0 && "$init_status" -eq 0 && "$validate_status" -eq 0 ]]; then
+            all_passed=true
+          fi
+
+          {
+            echo "fmt_fix_status=$fmt_fix_status"
+            echo "fmt_check_status=$fmt_check_status"
+            echo "init_status=$init_status"
+            echo "validate_status=$validate_status"
+            echo "all_passed=$all_passed"
+          } >> "$GITHUB_OUTPUT"
+
+          for log in \
+            "$RUNNER_TEMP/terraform-fmt-fix.log" \
+            "$RUNNER_TEMP/terraform-fmt-check.log" \
+            "$RUNNER_TEMP/terraform-init.log" \
+            "$RUNNER_TEMP/terraform-validate.log"; do
+            if [[ -f "$log" ]]; then
+              cat "$log"
+            fi
+          done
+
+          [[ "$all_passed" == "true" ]]
+
+      - name: Commit validated formatting changes and push
+        id: push
+        if: ${{ steps.revalidate.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          git add -u -- '*.tf' '*.tf.json'
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(terraform): apply validation formatting [terraform-validation-fix]"
+            gh auth setup-git
+            git push origin "HEAD:refs/heads/${PR_HEAD_REF}"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Comment with result or escalation
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          INITIAL_FMT: ${{ needs.terraform.outputs.fmt_outcome }}
+          INITIAL_INIT: ${{ needs.terraform.outputs.init_outcome }}
+          INITIAL_VALIDATE: ${{ needs.terraform.outputs.validate_outcome }}
+          GUARD_ALLOWED: ${{ steps.guard.outputs.allowed }}
+          GUARD_REASON: ${{ steps.guard.outputs.reason }}
+          FIX_FORMAT: ${{ steps.revalidate.outputs.fmt_fix_status }}
+          FIX_FMT_CHECK: ${{ steps.revalidate.outputs.fmt_check_status }}
+          FIX_INIT: ${{ steps.revalidate.outputs.init_status }}
+          FIX_VALIDATE: ${{ steps.revalidate.outputs.validate_status }}
+          CHANGES_PUSHED: ${{ steps.push.outputs.changed }}
+          PUSH_OUTCOME: ${{ steps.push.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          {
+            echo "## Terraform validation auto-fix"
+            echo
+            echo "The original pull-request validation reported: \`fmt -check=${INITIAL_FMT:-unknown}\`, \`init=${INITIAL_INIT:-unknown}\`, \`validate=${INITIAL_VALIDATE:-not run}\`."
+            echo
+            echo "The existing Azure OpenAI advisor is an app-runtime, read-only AKS advisor, not a Terraform-fixing integration; this workflow has no configured Terraform-agent invocation. No AI-based semantic edits were attempted. The deterministic fallback runs \`terraform fmt -recursive\` only, then reruns formatting checks, initialization, and validation."
+            echo
+            if [[ "$GUARD_ALLOWED" == "false" ]]; then
+              echo "**Escalation:** no fix was attempted because the safety guard stopped it (\`${GUARD_REASON:-unknown}\`). Review the [workflow run](${RUN_URL}) and rerun validation after addressing the cause."
+            elif [[ "$GUARD_ALLOWED" != "true" ]]; then
+              echo "**Escalation:** the repair setup did not complete, so no fix was attempted. Review the [workflow run](${RUN_URL}) and address the failure manually."
+            elif [[ "${FIX_FORMAT:-}" == "0" && "${FIX_FMT_CHECK:-}" == "0" && "${FIX_INIT:-}" == "0" && "${FIX_VALIDATE:-}" == "0" ]]; then
+              if [[ "$PUSH_OUTCOME" == "failure" ]]; then
+                echo "**Escalation:** revalidation passed, but the automated commit or push failed. No claim is made that the PR branch was updated. Review the [workflow run](${RUN_URL})."
+              elif [[ "$CHANGES_PUSHED" == "true" ]]; then
+                echo "Formatting changes were revalidated and pushed to this PR branch in an automated commit. The commit does not merge or deploy."
+              else
+                echo "Revalidation passed; the working tree had no changes, so no commit was created."
+              fi
+            else
+              echo "**Escalation:** deterministic formatting did not restore a passing validation (\`fmt=${FIX_FMT_CHECK:-not run}\`, \`init=${FIX_INIT:-not run}\`, \`validate=${FIX_VALIDATE:-not run}\`). No unvalidated changes were committed. Review the [workflow run](${RUN_URL}) and fix the Terraform issue manually."
+            fi
+          } > "$RUNNER_TEMP/terraform-fix-comment.md"
+
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/terraform-fix-comment.md"
