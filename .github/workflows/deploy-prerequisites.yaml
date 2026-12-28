@@ -1,4 +1,4 @@
-name: Create Azure Linux VM
+name: Deploy or Destroy Prerequisites
 
 on:
   workflow_dispatch:
