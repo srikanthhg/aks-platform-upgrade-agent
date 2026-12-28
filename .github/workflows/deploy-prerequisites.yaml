@@ -80,14 +80,6 @@ jobs:
       - name: deploy-pre-requisites
         if: inputs.action == 'deploy-prerequisites'
         run: |
-          # Create VNet and Subnet if they don't already exist
-          az network vnet create \
-            --resource-group "$RG_NAME" \
-            --name "$VNET_NAME" \
-            --address-prefix 10.0.0.0/16 \
-            --subnet-name "$SUBNET_NAME" \
-            --subnet-prefix 10.0.1.0/24
-
           # Create Azure Container Registry
           az acr create \
             --resource-group "$RG_NAME" \
