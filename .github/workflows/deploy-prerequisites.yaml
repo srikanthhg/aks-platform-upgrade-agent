@@ -1,0 +1,137 @@
+name: Create Azure Linux VM
+
+on:
+  workflow_dispatch:
+    inputs:
+      vm_name:
+        description: 'Name of the Virtual Machine'
+        required: false
+        default: 'gh-runner-vm-01'
+      resource_group:
+        description: 'Azure Resource Group'
+        required: false
+        default: 'myRG'
+      location:
+        description: 'Azure Region'
+        required: false
+        default: 'eastus'
+      vm_size:
+        description: 'Azure VM Size'
+        required: false
+        default: 'Standard_B2s'
+      action:
+        description: 'Action to perform'
+        required: true
+        default: 'deploy-vm'
+        type: choice
+        options:
+          - deploy-vm
+          - deploy-prerequisites
+          - destroy-prerequisites
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+    RG="myRG"
+    LOCATION="eastus"
+    KV_NAME="myAksUpgradeKeyVault"
+    VNET_NAME="myVNet"
+    SUBNET_NAME="subnet-pep"
+    PE_NAME="pe-myAksUpgradeKeyVault"
+jobs:
+  provision-vm:
+    environment: myRG
+    runs-on: ubuntu-latest
+    env:
+      RG_NAME: ${{ inputs.resource_group }}
+      VM_NAME: ${{ inputs.vm_name }}
+      LOCATION: ${{ inputs.location }}
+      VM_SIZE: ${{ inputs.vm_size }}
+    steps:
+      - name: Login to Azure (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZ_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZ_TENANT_ID }}
+          subscription-id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
+
+      - name: Create Resource Group
+        run: |
+          az group create \
+            --name "$RG_NAME" \
+            --location "$LOCATION"
+
+      - name: Create Ubuntu VM
+        if: ${{ github.event.inputs.action == 'deploy-vm' }}
+        run: |
+          az vm create \
+            --resource-group "$RG_NAME" \
+            --name "$VM_NAME" \
+            --image Ubuntu2404 \
+            --size "$VM_SIZE" \
+            --admin-username azureuser \
+            --generate-ssh-keys \
+            --public-ip-sku Standard \
+            --output json
+
+      - name: deploy-pre-requisites
+        if: ${{ github.event.inputs.action == 'deploy-prerequisites' }}
+        run: |
+          #   Create Azure Container Registry
+          az acr create --resource-group $RG --name upgradeagent --sku Basic
+          
+          #  Create Azure Key Vault with RBAC and purge protection
+          az keyvault create --name $KV_NAME --resource-group $RG --location $LOCATION  --sku standard --retention-days 90 --enable-rbac-authorization true --enable-purge-protection true --public-network-access Disabled
+          KV_ID=$(az keyvault show --name "$KV_NAME" --resource-group "$RG" --query id -o tsv)
+
+          az network private-endpoint create \
+            --name "$PE_NAME" \
+            --resource-group "$RG" \
+            --vnet-name "$VNET_NAME" \
+            --subnet "$SUBNET_NAME" \
+            --private-connection-resource-id "$KV_ID" \
+            --group-id vault \
+            --connection-name "${KV_NAME}-connection" \
+            --location "$LOCATION"
+
+          # 1. Create the Private DNS Zone
+          az network private-dns zone create \
+            --resource-group "$RG" \
+            --name "privatelink.vaultcore.azure.net"
+
+          # 2. Link the DNS Zone to your VNet
+          az network private-dns link vnet create \
+            --resource-group "$RG" \
+            --zone-name "privatelink.vaultcore.azure.net" \
+            --name "${VNET_NAME}-link" \
+            --virtual-network "$VNET_NAME" \
+            --registration-enabled false
+
+          # 3. Create a DNS Zone Group on the Private Endpoint to auto-register the A record
+          az network private-endpoint dns-zone-group create \
+            --resource-group "$RG" \
+            --endpoint-name "$PE_NAME" \
+            --name "default" \
+            --private-dns-zone "privatelink.vaultcore.azure.net" \
+            --zone-name "privatelink.vaultcore.azure.net"
+
+      - name: destroy-pre-requisites
+        if: ${{ github.event.inputs.action == 'destroy-prerequisites' }}
+        run: |
+          # Delete the Private Endpoint
+          az network private-endpoint delete \
+            --name "$PE_NAME" \
+            --resource-group "$RG"
+
+          # Delete the Key Vault
+          az keyvault delete \
+            --name "$KV_NAME" \
+            --resource-group "$RG"
+
+          # Delete the Container Registry
+          az acr delete \
+            --name upgradeagent \
+            --resource-group "$RG"
+
