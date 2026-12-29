@@ -17,7 +17,7 @@ const initial: StartPayload = {
 function Feature({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
     <Stack direction="row" spacing={1.5} alignItems="flex-start">
-      <Box sx={{ color: 'primary.main', p: 1, bgcolor: 'rgba(102,179,255,.10)', borderRadius: 2, display: 'flex' }}>{icon}</Box>
+      <Box sx={{ color: 'primary.main', p: 1, bgcolor: 'rgba(0,230,168,.09)', border: '1px solid rgba(0,230,168,.18)', boxShadow: '0 0 18px rgba(0,230,168,.08)', borderRadius: 2, display: 'flex' }}>{icon}</Box>
       <Box><Typography fontWeight={700}>{title}</Typography><Typography variant="body2" color="text.secondary">{description}</Typography></Box>
     </Stack>
   );
@@ -51,10 +51,10 @@ export default function Dashboard() {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, flexWrap: 'wrap' }}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-              <Chip icon={<AutoAwesome />} label="INTELLIGENT UPGRADE ORCHESTRATION" size="small" color="primary" variant="outlined" />
+              <Chip icon={<AutoAwesome />} label="INTELLIGENT UPGRADE ORCHESTRATION" size="small" color="primary" variant="outlined" sx={{ boxShadow: '0 0 18px rgba(0,230,168,.10)' }} />
               <Chip label="CONTROL PLANE + NODEPOOLS" size="small" variant="outlined" />
             </Stack>
-            <Typography variant="h3" sx={{ fontSize: { xs: 34, md: 46 } }}>Kubernetes, <Box component="span" sx={{ color: 'primary.light' }}>under control.</Box></Typography>
+            <Typography variant="h3" sx={{ fontSize: { xs: 36, md: 52 }, textShadow: '0 0 32px rgba(0,230,168,.10)' }}>Kubernetes,<br /><Box component="span" sx={{ background: 'linear-gradient(100deg, #53ffc2 0%, #00d9b5 52%, #a78bfa 100%)', backgroundClip: 'text', WebkitBackgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 15px rgba(0,230,168,.18))' }}>under control.</Box></Typography>
             <Typography color="text.secondary" sx={{ mt: 1, maxWidth: 650 }}>Prepare a safe AKS upgrade with discovery, compatibility validation, operator approval and post-upgrade checks.</Typography>
           </Box>
           <Chip icon={<Security />} label="Entra ID secured" color="success" variant="outlined" />
@@ -68,7 +68,7 @@ export default function Dashboard() {
           ].map(item => (
             <Grid item xs={12} md={4} key={item.title}>
               <Card sx={{ height: '100%' }}><CardContent sx={{ display: 'flex', gap: 2, alignItems: 'center', p: 2.5 }}>
-                <Box sx={{ p: 1.5, display: 'flex', borderRadius: 3, color: 'primary.light', bgcolor: 'rgba(102,179,255,.10)' }}>{item.icon}</Box>
+                <Box sx={{ p: 1.5, display: 'flex', borderRadius: 3, color: 'primary.light', bgcolor: 'rgba(0,230,168,.09)', border: '1px solid rgba(0,230,168,.17)', boxShadow: '0 0 20px rgba(0,230,168,.08)' }}>{item.icon}</Box>
                 <Box><Typography fontWeight={750}>{item.title}</Typography><Typography variant="body2" color="text.secondary">{item.text}</Typography></Box>
               </CardContent></Card>
             </Grid>
@@ -92,7 +92,7 @@ export default function Dashboard() {
                     <Grid item xs={12} sm={6}><TextField label="Subscription ID (optional)" placeholder="Azure subscription ID" value={form.subscription_id} onChange={e => update('subscription_id', e.target.value)} /></Grid>
                     <Grid item xs={12}><TextField label="Maximum surge" value={form.max_surge} onChange={e => update('max_surge', e.target.value)} helperText="Nodepool upgrade surge setting (default: 33%)." /></Grid>
                   </Grid>
-                  <Box sx={{ p: 2, borderRadius: 3, bgcolor: 'rgba(102,179,255,.06)', border: 1, borderColor: 'divider' }}>
+                  <Box sx={{ p: 2, borderRadius: 3, bgcolor: 'rgba(0,230,168,.045)', border: 1, borderColor: 'rgba(0,230,168,.17)', boxShadow: 'inset 0 0 24px rgba(0,230,168,.025)' }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2}>
                       <Box><Typography fontWeight={700}>Dry-run mode</Typography><Typography variant="body2" color="text.secondary">Validate and prepare without applying cluster changes.</Typography></Box>
                       <FormControlLabel sx={{ m: 0 }} control={<Switch checked={form.dry_run} onChange={e => update('dry_run', e.target.checked)} color="success" />} label={form.dry_run ? 'Enabled' : 'Disabled'} />
