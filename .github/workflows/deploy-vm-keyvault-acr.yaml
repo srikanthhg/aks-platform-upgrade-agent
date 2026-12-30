@@ -113,7 +113,8 @@ jobs:
 
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -y
-          apt-get install -y curl tar jq
+          apt-get install -y curl tar jq unzip
+          command -v az >/dev/null 2>&1 || curl -sL https://aka.ms/InstallAzureCLIDeb | bash
 
           mkdir -p "$DIR"
           cd "$DIR"

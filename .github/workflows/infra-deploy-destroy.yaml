@@ -44,13 +44,8 @@ jobs:
                 tenant-id: ${{ secrets.AZ_TENANT_ID }}
                 subscription-id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
 
-            - name: Azure CLI script
-              uses: azure/cli@v2
-              with:
-                azcliversion: latest
-                inlineScript: |
-                    az account show
-                    #  You can write your Azure CLI inline scripts here.
+            - name: Verify Azure login
+              run: az account show
 
             - name: Checkout repository
               uses: actions/checkout@v7
@@ -77,7 +72,7 @@ jobs:
                 case "$RESOURCE" in
                 all)            TARGET="" ;;
                 postgres)       TARGET="-target=module.postgres" ;;
-                container-apps) TARGET="-target=module.containerapps" ;; # Update if named module.container_apps
+                containerapps)  TARGET="-target=module.containerapps" ;; # Update if named module.container_apps
                 aks)            TARGET="-target=module.aks" ;;           # Update if named module.aks_cluster
                 openai)         TARGET="-target=module.openai" ;;        # Update if named module.openai_resources
                 *)
@@ -111,13 +106,8 @@ jobs:
                 subscription-id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
 
 
-            - name: Azure CLI script
-              uses: azure/cli@v2
-              with:
-                azcliversion: latest
-                inlineScript: |
-                    az account show
-                    #  You can write your Azure CLI inline scripts here.
+            - name: Verify Azure login
+              run: az account show
 
             - name: Checkout repository
               uses: actions/checkout@v7
@@ -145,7 +135,7 @@ jobs:
                 case "$RESOURCE" in
                 all)            TARGET="" ;;
                 postgres)       TARGET="-target=module.postgres" ;;
-                container-apps) TARGET="-target=module.containerapps" ;; # Update if named module.container_apps
+                containerapps)  TARGET="-target=module.containerapps" ;; # Update if named module.container_apps
                 aks)            TARGET="-target=module.aks" ;;           # Update if named module.aks_cluster
                 openai)         TARGET="-target=module.openai" ;;        # Update if named module.openai_resources
                 *)
