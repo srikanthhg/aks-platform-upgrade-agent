@@ -50,6 +50,7 @@ jobs:
       VM_NAME: ${{ inputs.vm_name }}
       LOCATION: ${{ inputs.location }}
       VM_SIZE: ${{ inputs.vm_size }}
+      AZURE_VM_PUB_KEY_B64: ${{ secrets.AZURE_VM_PUBLIC_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -84,6 +85,7 @@ jobs:
             --custom-data ./scripts/setup-runner.sh \
             --public-ip-sku Standard \
             --output json
+          rm -f /tmp/azure_vm_key.pub
 
       - name: deploy-pre-requisites
         if: inputs.action == 'deploy-prerequisites'
