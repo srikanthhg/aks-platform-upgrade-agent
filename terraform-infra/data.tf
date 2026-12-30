@@ -30,6 +30,12 @@ data "azurerm_subnet" "all_subnets" { # myvnet subnets
   virtual_network_name = data.azurerm_virtual_network.example2.name
   resource_group_name  = var.resource_group_name
 }
+data "azurerm_eastus2_subnets" "all_subnets" {
+ for_each             = toset(data.azurerm_virtual_network.example.subnets)
+  name                 = each.value
+  virtual_network_name = data.azurerm_virtual_network.example.name
+  resource_group_name  = var.resource_group_name
+}
 
 data "azurerm_container_registry" "this" {
   name                = var.acr_name
