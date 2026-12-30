@@ -88,6 +88,12 @@ jobs:
             --public-ip-sku Standard \
             --output json
           rm -f /tmp/azure_vm_key.pub
+          
+          az vm run-command invoke \
+            --resource-group "$RG_NAME" \
+            --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts @./scripts/setup-runner.sh
 
       - name: deploy-pre-requisites
         if: inputs.action == 'deploy-prerequisites'
