@@ -44,5 +44,4 @@ data "azurerm_key_vault" "example" {
 data "azurerm_key_vault_secret" "postgres_admin_password" {
   name         = "postgres-admin-password"
   key_vault_id = data.azurerm_key_vault.example.id
-  depends_on   = [azurerm_role_assignment.keyvault]
 }
