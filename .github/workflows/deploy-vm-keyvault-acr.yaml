@@ -146,6 +146,7 @@ jobs:
 
       - name: Deregister runner
         if: inputs.action == 'destroy-vm'
+        continue-on-error: true
         run: |
           set -o pipefail
           API="${{ github.api_url }}/repos/${{ github.repository }}/actions/runners"
