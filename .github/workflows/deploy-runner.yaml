@@ -39,6 +39,7 @@ env:
   VNET_NAME: "myVNet"
   SUBNET_NAME: "subnet-pep"
   PE_NAME: "pe-myAksUpgradeKeyVault"
+  RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
   
 jobs:
   provision-vm:
@@ -67,6 +68,7 @@ jobs:
       - name: Create Ubuntu VM
         if: inputs.action == 'deploy-vm'
         run: |
+          envsubst '${RUNNER_TOKEN}' < ./scripts/setup-runner.sh.tpl > ./scripts/setup-runner.sh
           az vm create \
             --resource-group "$RG_NAME" \
             --name "$VM_NAME" \
