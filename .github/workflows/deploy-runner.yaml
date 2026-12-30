@@ -88,47 +88,57 @@ jobs:
           rm -f /tmp/azure_vm_key.pub
           
       - name: Configure Self-Hosted Runner on Existing VM
-        env:
-          RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
+        if: inputs.action == 'deploy-vm'
         run: |
-          cat << EOF > setup-runner.sh
+          set -o pipefail
+
+          # A personal access token is exchanged for a registration token.
+          # Any other value is used directly as a registration token (valid for 1 hour).
+          if [[ "$RUNNER_TOKEN" == github_pat_* || "$RUNNER_TOKEN" == ghp_* ]]; then
+            TOKEN=$(curl -fsSL -X POST \
+              -H "Authorization: Bearer $RUNNER_TOKEN" \
+              "${{ github.api_url }}/repos/${{ github.repository }}/actions/runners/registration-token" | jq -r .token)
+            echo "::add-mask::$TOKEN"
+          else
+            TOKEN="$RUNNER_TOKEN"
+          fi
+
+          cat > setup-runner.sh << 'EOF'
           #!/bin/bash
-          set -ex
-      
+          set -euo pipefail
+          URL="$1"; TOKEN="$2"; NAME="$3"
+          DIR=/home/azureuser/actions-runner
+
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -y
           apt-get install -y curl tar jq
-      
-          sudo -u azureuser bash << 'INNER'
-          set -ex
-          mkdir -p /home/azureuser/actions-runner
-          cd /home/azureuser/actions-runner
-      
-          # Fetch the latest Linux x64 runner release JSON from https://github.com
-          LATEST_VERSION=\$(curl -fsSL https://github.com | jq -r '.tag_name | ltrimstr("v")')
-          curl -fL -o actions-runner.tar.gz "https://github.com{LATEST_VERSION}/actions-runner-linux-x64-\${LATEST_VERSION}.tar.gz"
-          tar xzf ./actions-runner.tar.gz
-          INNER
-      
-          /home/azureuser/actions-runner/bin/installdependencies.sh
-      
-          sudo -u azureuser bash << INNER
-          set -ex
-          cd /home/azureuser/actions-runner
-          ./config.sh --url https://github.com --token ${RUNNER_TOKEN} --name "gh-runner-vm-01" --labels "gh-runner-vm-01" --unattended --replace
-          INNER
-      
-          cd /home/azureuser/actions-runner
-          ./svc.sh install azureuser
+
+          mkdir -p "$DIR"
+          cd "$DIR"
+
+          if [ ! -f .runner ]; then
+            VER=$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r '.tag_name | ltrimstr("v")')
+            curl -fsSL -o runner.tar.gz "https://github.com/actions/runner/releases/download/v${VER}/actions-runner-linux-x64-${VER}.tar.gz"
+            tar xzf runner.tar.gz
+            ./bin/installdependencies.sh
+            chown -R azureuser:azureuser "$DIR"
+            sudo -u azureuser ./config.sh --url "$URL" --token "$TOKEN" --name "$NAME" --labels "$NAME" --unattended --replace
+          fi
+
+          [ -f .service ] || ./svc.sh install azureuser
           ./svc.sh start
-          ./svc.sh status
+          echo RUNNER_OK
           EOF
-      
-          az vm run-command invoke \
+
+          OUTPUT=$(az vm run-command invoke \
             --resource-group "$RG_NAME" \
             --name "$VM_NAME" \
             --command-id RunShellScript \
-            --scripts @./setup-runner.sh
+            --scripts @setup-runner.sh \
+            --parameters "${{ github.server_url }}/${{ github.repository }}" "$TOKEN" "$VM_NAME" \
+            --query "value[0].message" -o tsv)
+          echo "$OUTPUT"
+          grep -q RUNNER_OK <<< "$OUTPUT"
 
 
       - name: deploy-pre-requisites
