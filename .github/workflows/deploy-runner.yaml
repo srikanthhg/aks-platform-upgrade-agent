@@ -74,7 +74,9 @@ jobs:
         run: |
           # 1. Decode base64 public key into a temporary .pub file
           echo "$AZURE_VM_PUB_KEY_B64" | base64 --decode > /tmp/azure_vm_key.pub
-          envsubst '${RUNNER_TOKEN}' < ./scripts/setup-runner.sh.tpl > ./scripts/setup-runner.sh
+          
+          envsubst '${RUNNER_TOKEN}' < ./scripts/setup-runner.sh.tpl | tr -d '\r' > ./scripts/setup-runner.sh
+
           az vm create \
             --resource-group "$RG_NAME" \
             --name "$VM_NAME" \
