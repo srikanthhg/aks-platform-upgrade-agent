@@ -268,5 +268,5 @@ resource "azurerm_role_assignment" "keyvault" {
   scope                = data.azurerm_key_vault.example.id
   principal_id         = data.azuread_service_principal.example.object_id
   principal_type       = "ServicePrincipal"
-  role_definition_name = "User Access Administrator"
+  role_definition_name = "Key Vault Secrets User"
 }
