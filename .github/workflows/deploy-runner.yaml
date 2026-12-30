@@ -1,4 +1,5 @@
-name: Create Azure Linux VM
+run-name: ${{ inputs.action }}
+name: Deploy or Destroy Prerequisites
 
 on:
   workflow_dispatch:
@@ -26,6 +27,7 @@ on:
         type: choice
         options:
           - deploy-vm
+          - destroy-vm
           - deploy-prerequisites
           - destroy-prerequisites
 
@@ -64,7 +66,7 @@ jobs:
           subscription-id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
 
       - name: Create Resource Group
-        if: inputs.action != 'destroy-prerequisites'
+        if: inputs.action == 'deploy-vm' || inputs.action == 'deploy-prerequisites'
         run: |
           az group create \
             --name "$RG_NAME" \
@@ -140,6 +142,43 @@ jobs:
           echo "$OUTPUT"
           grep -q RUNNER_OK <<< "$OUTPUT"
 
+
+      - name: Deregister runner
+        if: inputs.action == 'destroy-vm'
+        run: |
+          set -o pipefail
+          API="${{ github.api_url }}/repos/${{ github.repository }}/actions/runners"
+          ID=$(curl -fsSL -H "Authorization: Bearer $RUNNER_TOKEN" "$API?per_page=100" \
+            | jq -r --arg name "$VM_NAME" '.runners[] | select(.name == $name) | .id')
+
+          if [ -z "$ID" ]; then
+            echo "No runner named $VM_NAME is registered"
+            exit 0
+          fi
+
+          curl -fsSL -X DELETE -H "Authorization: Bearer $RUNNER_TOKEN" "$API/$ID"
+          echo "Runner $VM_NAME deregistered"
+
+      - name: Delete VM and its resources
+        if: ${{ !cancelled() && inputs.action == 'destroy-vm' }}
+        run: |
+          VM_ID=$(az vm list --resource-group "$RG_NAME" --query "[?name=='$VM_NAME'].id" -o tsv)
+          if [ -z "$VM_ID" ]; then
+            echo "VM $VM_NAME not found"
+            exit 0
+          fi
+
+          # Look up attached resources before the VM is gone
+          DISK_ID=$(az vm show --ids "$VM_ID" --query "storageProfile.osDisk.managedDisk.id" -o tsv)
+          NIC_ID=$(az vm show --ids "$VM_ID" --query "networkProfile.networkInterfaces[0].id" -o tsv)
+          PIP_ID=$(az network nic show --ids "$NIC_ID" --query "ipConfigurations[0].publicIPAddress.id" -o tsv)
+          NSG_ID=$(az network nic show --ids "$NIC_ID" --query "networkSecurityGroup.id" -o tsv)
+
+          az vm delete --ids "$VM_ID" --yes
+          az network nic delete --ids "$NIC_ID"
+          az disk delete --ids "$DISK_ID" --yes
+          if [ -n "$PIP_ID" ]; then az network public-ip delete --ids "$PIP_ID"; fi
+          if [ -n "$NSG_ID" ]; then az network nsg delete --ids "$NSG_ID"; fi
 
       - name: deploy-pre-requisites
         if: inputs.action == 'deploy-prerequisites'
