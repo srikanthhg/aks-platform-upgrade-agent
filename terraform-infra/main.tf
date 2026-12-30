@@ -89,7 +89,7 @@ module "postgres" {
   application_database_charset               = var.postgres_app_database_charset
   application_database_collation             = var.postgres_app_database_collation
   postgres_version                           = var.postgres_version
-  delegated_subnet_id                        = var.postgres_delegated_subnet_id
+  delegated_subnet_id                        = data.azurerm_subnet.all_eastus2_subnets["default"].id
   private_dns_zone_name                      = var.postgres_private_dns_zone_name
   private_dns_zone_virtual_network_link_name = var.postgres_private_dns_link_name
   virtual_network_id                         = data.azurerm_virtual_network.example.id # the VNet the apps run in

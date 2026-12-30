@@ -18,12 +18,6 @@ data "azurerm_user_assigned_identity" "example" {
   resource_group_name = var.resource_group_name
 }
 
-data "azurerm_subnet" "example" {
-  name                 = var.postgres_delegated_subnet_name
-  virtual_network_name = data.azurerm_virtual_network.example.name
-  resource_group_name  = var.resource_group_name
-}
-
 data "azurerm_subnet" "all_subnets" { # myvnet subnets
   for_each             = toset(data.azurerm_virtual_network.example2.subnets)
   name                 = each.value
