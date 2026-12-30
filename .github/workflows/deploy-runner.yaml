@@ -71,6 +71,8 @@ jobs:
       - name: Create Ubuntu VM
         if: inputs.action == 'deploy-vm'
         run: |
+          # 1. Decode base64 public key into a temporary .pub file
+          echo "$AZURE_VM_PUB_KEY_B64" | base64 --decode > /tmp/azure_vm_key.pub
           envsubst '${RUNNER_TOKEN}' < ./scripts/setup-runner.sh.tpl > ./scripts/setup-runner.sh
           az vm create \
             --resource-group "$RG_NAME" \
@@ -78,7 +80,7 @@ jobs:
             --image Ubuntu2404 \
             --size "$VM_SIZE" \
             --admin-username azureuser \
-            --ssh-key-values "${{ secrets.AZURE_VM_PUBLIC_KEY }}" \
+            --ssh-key-values /tmp/azure_vm_key.pub \
             --custom-data ./scripts/setup-runner.sh \
             --public-ip-sku Standard \
             --output json
