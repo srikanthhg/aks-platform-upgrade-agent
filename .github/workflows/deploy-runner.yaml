@@ -91,10 +91,11 @@ jobs:
         env:
           RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
         run: |
-          cat << 'EOF' > setup-runner.sh
+          cat << EOF > setup-runner.sh
           #!/bin/bash
           set -ex
       
+          export DEBIAN_FRONTEND=noninteractive
           apt-get update -y
           apt-get install -y curl tar jq
       
@@ -103,9 +104,9 @@ jobs:
           mkdir -p /home/azureuser/actions-runner
           cd /home/azureuser/actions-runner
       
-          # Fetch the latest Linux x64 runner version dynamically from GitHub API
-          LATEST_VERSION=$(curl -s https://github.com | jq -r '.tag_name | ltrimstr("v")')
-          curl -fL -o actions-runner.tar.gz "https://github.com{LATEST_VERSION}/actions-runner-linux-x64-${LATEST_VERSION}.tar.gz"
+          # Fetch the latest Linux x64 runner release JSON from https://github.com
+          LATEST_VERSION=\$(curl -fsSL https://github.com | jq -r '.tag_name | ltrimstr("v")')
+          curl -fL -o actions-runner.tar.gz "https://github.com{LATEST_VERSION}/actions-runner-linux-x64-\${LATEST_VERSION}.tar.gz"
           tar xzf ./actions-runner.tar.gz
           INNER
       
