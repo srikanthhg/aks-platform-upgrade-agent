@@ -76,7 +76,7 @@ jobs:
             --size "$VM_SIZE" \
             --admin-username azureuser \
             --ssh-key-values "${{ secrets.AZURE_VM_PUBLIC_KEY }}" \
-            --custom-data ./scripts/setup.sh \
+            --custom-data ./scripts/setup-runner.sh \
             --public-ip-sku Standard \
             --output json
 
