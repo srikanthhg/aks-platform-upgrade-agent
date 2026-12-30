@@ -51,6 +51,9 @@ jobs:
       LOCATION: ${{ inputs.location }}
       VM_SIZE: ${{ inputs.vm_size }}
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        
       - name: Login to Azure (OIDC)
         uses: azure/login@v3
         with:
