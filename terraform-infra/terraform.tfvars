@@ -95,7 +95,6 @@ postgres_backup_retention_days           = 7
 postgres_sku_name                        = "GP_Standard_D2ds_v6"
 postgres_zone                            = null
 postgres_public_network_access_enabled   = false
-postgres_active_directory_auth_enabled   = true
 postgres_password_auth_enabled           = true
 postgres_app_auth_mode                   = "password"
 postgres_enable_private_endpoint         = true
@@ -104,6 +103,15 @@ postgres_private_service_connection_name = "myPostgresConnection"
 postgres_private_subresource_names       = ["postgresqlServer"]
 postgres_dns_zone_group_name             = "aksupgradeagent"
 postgres_private_connection_manual       = false
+
+postgres_active_directory_auth_enabled   = true
+postgres_active_directory_tenant_id      = locals.postgres_active_directory_tenant_id
+postgres_entra_administrator = {
+  object_id      = locals.postgres_entra_administrator.object_id
+  principal_name = locals.postgres_entra_administrator.principal_name
+  principal_type = locals.postgres_entra_administrator.principal_type
+}
+
 postgres_tags = {
   environment = "dev"
   managed_by  = "terraform"

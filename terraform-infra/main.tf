@@ -97,8 +97,6 @@ module "postgres" {
   private_endpoint_location                  = data.azurerm_virtual_network.example.location
   postgres_admin_username                    = var.postgres_admin_username
   postgres_admin_password                    = data.azurerm_key_vault_secret.postgres_admin_password.value
-  postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id
-  entra_administrator                        = var.postgres_entra_administrator
   postgres_storage_mb                        = var.postgres_storage_mb
   postgres_storage_tier                      = var.postgres_storage_tier
   postgres_storage_type                      = var.postgres_storage_type
@@ -106,8 +104,12 @@ module "postgres" {
   postgres_sku_name                          = var.postgres_sku_name
   postgres_zone                              = var.postgres_zone
   postgres_public_network_access_enabled     = var.postgres_public_network_access_enabled
-  postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
+  
+  postgres_active_directory_tenant_id        = var.postgres_active_directory_tenant_id
+  entra_administrator                        = var.postgres_entra_administrator
+  postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
+  
   identity = {
     type = "SystemAssigned, UserAssigned"
     identity_ids = [
