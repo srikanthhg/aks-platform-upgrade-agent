@@ -137,16 +137,7 @@ variable "postgres_active_directory_tenant_id" {
   default     = null
   nullable    = true
 }
-variable "postgres_entra_administrator" {
-  description = "Microsoft Entra user, group, or service principal configured as PostgreSQL administrator."
-  type = object({
-    object_id      = string
-    principal_name = string
-    principal_type = string
-  })
-  default  = null
-  nullable = true
-}
+
 variable "postgres_password_auth_enabled" {
   description = "Enable PostgreSQL password authentication."
   type        = bool

@@ -105,12 +105,6 @@ postgres_dns_zone_group_name             = "aksupgradeagent"
 postgres_private_connection_manual       = false
 
 postgres_active_directory_auth_enabled   = true
-postgres_active_directory_tenant_id      = locals.postgres_active_directory_tenant_id
-postgres_entra_administrator = {
-  object_id      = locals.postgres_entra_administrator.object_id
-  principal_name = locals.postgres_entra_administrator.principal_name
-  principal_type = locals.postgres_entra_administrator.principal_type
-}
 
 postgres_tags = {
   environment = "dev"
