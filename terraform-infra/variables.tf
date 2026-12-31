@@ -212,17 +212,6 @@ variable "openai_rai_policy_name" {
   type        = string
   default     = "Microsoft.Default"
 }
-variable "openai_identity" {
-  description = "Azure OpenAI managed identity configuration."
-  type = object({
-    type         = string
-    identity_ids = optional(list(string), [])
-  })
-  default = {
-    type         = "SystemAssigned"
-    identity_ids = []
-  }
-}
 variable "openai_public_network_access_enabled" {
   description = "Enable public network access to Azure OpenAI."
   type        = bool
