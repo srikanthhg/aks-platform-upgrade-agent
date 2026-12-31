@@ -104,7 +104,7 @@ postgres_private_subresource_names       = ["postgresqlServer"]
 postgres_dns_zone_group_name             = "aksupgradeagent"
 postgres_private_connection_manual       = false
 
-postgres_active_directory_auth_enabled   = true
+postgres_active_directory_auth_enabled = true
 
 postgres_tags = {
   environment = "dev"
