@@ -177,6 +177,17 @@ variable "postgres_high_availability_mode" {
   }
 }
 
+variable "postgres_standby_availability_zone" {
+  description = "Availability zone for the standby server in ZoneRedundant mode."
+  type        = string
+  default     = null
+  nullable    = true
+  validation {
+    condition     = var.postgres_standby_availability_zone == null || contains(["1", "2", "3"], var.postgres_standby_availability_zone)
+    error_message = "Standby availability zone must be null, 1, 2, or 3."
+  }
+}
+
 variable "postgres_storage_mb" {
   description = "Allocated PostgreSQL storage in MB."
   type        = number
