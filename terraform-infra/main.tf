@@ -151,7 +151,7 @@ module "openai" {
   postgres_dns_zone_group_name       = "upgradeagentopenai"
   virtual_network_id                 = data.azurerm_virtual_network.example2.id
   private_dns_zone_virtual_network_link_name = "aks-upgrade-agent-openai-link"
-  private_dns_zone_name              = privatelink.openai.azure.com
+  private_dns_zone_name              = "privatelink.openai.azure.com"
   private_endpoint_location          = var.location
 }
 
