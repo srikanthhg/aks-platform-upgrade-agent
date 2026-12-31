@@ -41,3 +41,31 @@ resource "azurerm_cognitive_deployment" "this" {
     capacity = each.value.capacity
   }
 }
+
+resource "azurerm_private_dns_zone" "this" {
+  name                = var.private_dns_zone_name
+  resource_group_name = var.resource_group_name
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "this" {
+  name                 = var.private_dns_zone_virtual_network_link_name
+  private_dns_zone_id  = azurerm_private_dns_zone.this.id
+  virtual_network_id   = var.virtual_network_id
+  registration_enabled = false
+}
+
+module "private_endpoint" {
+  source = "../private-endpoint"
+
+  enabled                         = var.enable_private_endpoint
+  resource_group_name             = var.resource_group_name
+  location                        = var.private_endpoint_location
+  subnet_id                       = var.pe_subnet_id
+  private_connection_resource_id  = azurerm_postgresql_flexible_server.this.id
+  private_endpoint_name           = var.private_endpoint_name
+  private_service_connection_name = var.private_service_connection_name
+  subresource_names               = var.subresource_names
+  is_manual_connection            = var.is_manual_connection
+  private_dns_zone_group_name     = var.postgres_dns_zone_group_name
+  private_dns_zone_ids            = [azurerm_private_dns_zone.this.id]
+}

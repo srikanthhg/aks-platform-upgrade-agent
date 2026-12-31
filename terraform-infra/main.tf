@@ -144,6 +144,15 @@ module "openai" {
   outbound_network_access_restricted = var.openai_outbound_network_access_restricted
   deployments                        = var.openai_deployments
   tags                               = var.openai_tags
+
+  private_endpoint_name              = "openai-pe"
+  pe_subnet_id                       = data.azurerm_subnet.all_subnets["subnet-pep"].id
+  private_service_connection_name    = "openai-pe-connection"
+  postgres_dns_zone_group_name       = "upgradeagentopenai"
+  virtual_network_id                 = data.azurerm_virtual_network.example2.id
+  private_dns_zone_virtual_network_link_name = "aks-upgrade-agent-openai-link"
+  private_dns_zone_name              = privatelink.openai.azure.com
+  private_endpoint_location          = var.location
 }
 
 module "aks" {

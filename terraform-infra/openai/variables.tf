@@ -111,3 +111,55 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "enable_private_endpoint" {
+  description = "Create a private endpoint for PostgreSQL instead of delegated-subnet VNet integration."
+  type        = bool
+  default     = true
+}
+variable "private_endpoint_location" {
+  description = "Region of the VNet that holds the private endpoint."
+  type        = string
+}
+variable "pe_subnet_id" {
+  description = "Subnet ID for the PostgreSQL private endpoint."
+  type        = string
+}
+variable "private_endpoint_name" {
+  description = "Private endpoint name."
+  type        = string
+}
+variable "private_service_connection_name" {
+  description = "Private service connection name."
+  type        = string
+}
+variable "subresource_names" {
+  description = "Private Link subresource names."
+  type        = list(string)
+  default     = ["account"]
+}
+variable "is_manual_connection" {
+  description = "Whether the private service connection requires manual approval."
+  type        = bool
+  default     = false
+}
+variable "postgres_dns_zone_group_name" {
+  description = "Private DNS zone group name."
+  type        = string
+}
+variable "private_dns_zone_name" {
+  description = "Fully qualified private DNS zone name appropriate for the selected PostgreSQL networking mode."
+  type        = string
+  validation {
+    condition     = endswith(var.private_dns_zone_name, ".privatelink.openai.azure.com")
+    error_message = "The PostgreSQL private DNS zone must end with .privatelink.openai.azure.com."
+  }
+}
+variable "private_dns_zone_virtual_network_link_name" {
+  description = "Name of the private DNS zone VNet link."
+  type        = string
+}
+variable "virtual_network_id" {
+  description = "VNet resource ID linked to the PostgreSQL private DNS zone."
+  type        = string
+}
