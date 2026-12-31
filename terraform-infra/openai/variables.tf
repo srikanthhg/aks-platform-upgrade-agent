@@ -151,8 +151,8 @@ variable "private_dns_zone_name" {
   description = "Fully qualified private DNS zone name appropriate for the selected PostgreSQL networking mode."
   type        = string
   validation {
-    condition     = endswith(var.private_dns_zone_name, ".privatelink.openai.azure.com")
-    error_message = "The PostgreSQL private DNS zone must end with .privatelink.openai.azure.com."
+    condition     = endswith(var.private_dns_zone_name, "privatelink.openai.azure.com")
+    error_message = "The PostgreSQL private DNS zone must end with privatelink.openai.azure.com."
   }
 }
 variable "private_dns_zone_virtual_network_link_name" {
