@@ -15,7 +15,7 @@ resource "azurerm_container_app_environment" "shared" {
 module "containerapps" {
   for_each   = var.container_apps
   source     = "./container_app module"
-  depends_on = [module.postgres, azurerm_role_assignment.acr_pull] # database and pull access must exist first
+  depends_on = [module.postgres, azurerm_role_assignment.acr_pull, module.openai] # database and pull access must exist first
 
   resource_group_name          = var.resource_group_name
   container_app_environment_id = azurerm_container_app_environment.shared.id
