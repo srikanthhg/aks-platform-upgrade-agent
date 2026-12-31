@@ -589,11 +589,6 @@ variable "common_managed_identity_name" {
   type        = string
 }
 
-variable "postgres_delegated_subnet_name" {
-  description = "Name of the delegated subnet for PostgreSQL."
-  type        = string
-}
-
 variable "key_vault_name" {
   description = "Name of the existing Azure Key Vault."
   type        = string
