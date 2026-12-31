@@ -54,6 +54,8 @@ jobs:
       VM_SIZE: ${{ inputs.vm_size }}
       AZURE_VM_PUB_KEY_B64: ${{ secrets.AZURE_VM_PUBLIC_KEY }}
       RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
+      STORAGE_ACCOUNT_NAME: "myaksupgradeagent"
+      
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -192,7 +194,7 @@ jobs:
             --sku Basic
           
           #  Create Azure Key Vault with RBAC and purge protection
-          az keyvault create --name $KV_NAME --resource-group $RG_NAME --location $LOCATION  --sku standard --retention-days 90 --enable-rbac-authorization true --enable-purge-protection true --public-network-access Disabled
+          az keyvault create --name $KV_NAME --resource-group $RG_NAME --location $LOCATION  --sku standard --retention-days 90 --enable-rbac-authorization true --enable-purge-protection false --public-network-access Disabled
           KV_ID=$(az keyvault show --name "$KV_NAME" --resource-group "$RG_NAME" --query id -o tsv)
 
           az network private-endpoint create \
@@ -225,6 +227,44 @@ jobs:
             --name "default" \
             --private-dns-zone "privatelink.vaultcore.azure.net" \
             --zone-name "privatelink.vaultcore.azure.net"
+          
+          # Storage account
+          # 1. Create the Storage Account (idempotent if it already exists)
+          az storage account create \
+            --name "$STORAGE_ACCOUNT_NAME" \
+            --resource-group "$RG_NAME" \
+            --location "$LOCATION" \
+            --sku Standard_LRS \
+            --kind StorageV2 \
+            --min-tls-version TLS1_2 \
+            --allow-blob-public-access false
+      
+          # 2. Get the Storage Account resource ID & current OIDC Service Principal Object ID
+          STORAGE_ID=$(az storage account show \
+            --name "$STORAGE_ACCOUNT_NAME" \
+            --resource-group "$RG_NAME" \
+            --query id -o tsv)
+      
+          SP_OBJECT_ID=$(az ad sp show \
+            --id "$(az account show --query user.name -o tsv)" \
+            --query id -o tsv)
+      
+          # 3. Assign Storage Blob Data Contributor so --auth-mode login works
+          az role assignment create \
+            --assignee-object-id "$SP_OBJECT_ID" \
+            --assignee-principal-type "ServicePrincipal" \
+            --role "Storage Blob Data Contributor" \
+            --scope "$STORAGE_ID"
+      
+          # Wait briefly for RBAC propagation on data-plane
+          sleep 30
+      
+          # 4. Create the blob container using Entra ID / OIDC auth
+          az storage container create \
+            --name "tfstate" \
+            --account-name "$STORAGE_ACCOUNT_NAME" \
+            --auth-mode login
+    
 
       - name: destroy-pre-requisites
         if: inputs.action == 'destroy-prerequisites'
