@@ -106,8 +106,8 @@ module "postgres" {
   postgres_public_network_access_enabled     = var.postgres_public_network_access_enabled
   postgres_password_auth_enabled             = var.postgres_password_auth_enabled
 
-  postgres_active_directory_tenant_id        = locals.postgres_active_directory_tenant_id
-  entra_administrator                        = locals.postgres_entra_administrator
+  postgres_active_directory_tenant_id        = local.postgres_active_directory_tenant_id
+  entra_administrator                        = local.postgres_entra_administrator
   postgres_active_directory_auth_enabled     = var.postgres_active_directory_auth_enabled
   
   identity = {
