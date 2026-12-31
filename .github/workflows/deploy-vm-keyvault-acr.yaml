@@ -55,6 +55,8 @@ jobs:
       AZURE_VM_PUB_KEY_B64: ${{ secrets.AZURE_VM_PUBLIC_KEY }}
       RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
       STORAGE_ACCOUNT_NAME: "myaksupgradeagent"
+      SUBNET_NAME: subnet-pep
+      VNET_NAME: myVNet
       
     steps:
       - name: Checkout repository
@@ -237,9 +239,57 @@ jobs:
             --sku Standard_LRS \
             --kind StorageV2 \
             --min-tls-version TLS1_2 \
+            --public-network-access Disabled \
             --allow-blob-public-access false
+          
+          # 2. Ensure the subnet allows Private Endpoints
+          az network vnet subnet update \
+            --name "$SUBNET_NAME" \
+            --vnet-name "$VNET_NAME" \
+            --resource-group "$RG_NAME" \
+            --private-endpoint-network-policies Disabled
+          
+          # 4. Create the Blob Private Endpoint (if it doesn't already exist)
+          if ! az network private-endpoint show --name "$PE_STORAGE_NAME" --resource-group "$RG_NAME" >/dev/null 2>&1; then
+            az network private-endpoint create \
+              --name "$PE_STORAGE_NAME" \
+              --resource-group "$RG_NAME" \
+              --location "$LOCATION" \
+              --vnet-name "$VNET_NAME" \
+              --subnet "$SUBNET_NAME" \
+              --private-connection-resource-id "$STORAGE_ID" \
+              --group-id "blob" \
+              --connection-name "${PE_STORAGE_NAME}-conn"
+          fi
+          
+          # 5. Create & link the Blob Private DNS Zone (privatelink.blob.core.windows.net)
+          if ! az network private-dns zone show --name "$DNS_ZONE" --resource-group "$RG_NAME" >/dev/null 2>&1; then
+            az network private-dns zone create \
+              --name "$DNS_ZONE" \
+              --resource-group "$RG_NAME"
+          fi
+          
+          # Link the Private DNS Zone to your primary VNet (where your self-hosted runner lives)
+          if ! az network private-dns link vnet show --name "${VNET_NAME}-blob-link" --zone-name "$DNS_ZONE" --resource-group "$RG_NAME" >/dev/null 2>&1; then
+            az network private-dns link vnet create \
+              --name "${VNET_NAME}-blob-link" \
+              --resource-group "$RG_NAME" \
+              --zone-name "$DNS_ZONE" \
+              --virtual-network "$VNET_NAME" \
+              --registration-enabled false
+          fi
+          
+          # 6. Register the Private Endpoint IP in the Private DNS Zone
+          if ! az network private-endpoint dns-zone-group show --endpoint-name "$PE_STORAGE_NAME" --name "default" --resource-group "$RG_NAME" >/dev/null 2>&1; then
+            az network private-endpoint dns-zone-group create \
+              --endpoint-name "$PE_STORAGE_NAME" \
+              --resource-group "$RG_NAME" \
+              --name "default" \
+              --private-dns-zone "$DNS_ZONE" \
+              --zone-name "blob"
+          fi
       
-          # 2. Get the Storage Account resource ID & current OIDC Service Principal Object ID
+          # 7. Get the Storage Account resource ID & current OIDC Service Principal Object ID
           STORAGE_ID=$(az storage account show \
             --name "$STORAGE_ACCOUNT_NAME" \
             --resource-group "$RG_NAME" \
@@ -249,7 +299,7 @@ jobs:
             --id "$(az account show --query user.name -o tsv)" \
             --query id -o tsv)
       
-          # 3. Assign Storage Blob Data Contributor so --auth-mode login works
+          # 8. Assign Storage Blob Data Contributor so --auth-mode login works
           az role assignment create \
             --assignee-object-id "$SP_OBJECT_ID" \
             --assignee-principal-type "ServicePrincipal" \
@@ -259,7 +309,7 @@ jobs:
           # Wait briefly for RBAC propagation on data-plane
           sleep 30
       
-          # 4. Create the blob container using Entra ID / OIDC auth
+          # 9. Create the blob container using Entra ID / OIDC auth
           az storage container create \
             --name "tfstate" \
             --account-name "$STORAGE_ACCOUNT_NAME" \
