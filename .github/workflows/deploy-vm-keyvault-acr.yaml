@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 env:
-  KV_NAME: "myAksUpgradeKeyVault"
+  KV_NAME: "myAksUpgradeKv"
   ACR_NAME: "upgradeagent" # Must be globally unique, alphanumeric only
   VNET_NAME: "myVNet"
   SUBNET_NAME: "subnet-pep"
