@@ -120,10 +120,10 @@ openai_sku_name              = "S0"
 openai_custom_subdomain_name = "aksupgradeagent"
 openai_rai_policy_name       = "Microsoft.Default"
 openai_identity = {
-  type         = "SystemAssigned"
-  identity_ids = []
+  type         = "SystemAssigned, UserAssigned"
+  identity_ids = [ module.common_managed_identity.user_assigned_identity_id ]
 }
-openai_public_network_access_enabled      = true
+openai_public_network_access_enabled      = false
 openai_local_auth_enabled                 = false
 openai_auth_mode                          = "managed_identity"
 openai_outbound_network_access_restricted = false
