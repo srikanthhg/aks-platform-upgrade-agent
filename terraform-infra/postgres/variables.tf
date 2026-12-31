@@ -167,6 +167,16 @@ variable "postgres_zone" {
   nullable    = true
 }
 
+variable "postgres_high_availability_mode" {
+  description = "High availability mode for PostgreSQL Flexible Server."
+  type        = string
+  default     = "Disabled"
+  validation {
+    condition     = contains(["Disabled", "ZoneRedundant"], var.postgres_high_availability_mode)
+    error_message = "PostgreSQL high availability mode must be Disabled or ZoneRedundant."
+  }
+}
+
 variable "postgres_storage_mb" {
   description = "Allocated PostgreSQL storage in MB."
   type        = number

@@ -39,6 +39,9 @@ resource "azurerm_postgresql_flexible_server" "this" {
   administrator_password = var.postgres_password_auth_enabled ? var.postgres_admin_password : null
   storage_type           = var.postgres_storage_type
   zone                   = var.postgres_zone
+  high_availability {
+    mode = var.postgres_high_availability_mode
+  }
   storage_mb             = var.postgres_storage_mb
   storage_tier           = var.postgres_storage_tier
   backup_retention_days  = var.postgres_backup_retention_days

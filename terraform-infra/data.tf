@@ -25,7 +25,7 @@ data "azurerm_subnet" "all_subnets" { # myvnet subnets
   resource_group_name  = var.resource_group_name
 }
 data "azurerm_subnet" "all_eastus2_subnets" {
- for_each             = toset(data.azurerm_virtual_network.example.subnets)
+  for_each             = toset(data.azurerm_virtual_network.example.subnets)
   name                 = each.value
   virtual_network_name = data.azurerm_virtual_network.example.name
   resource_group_name  = var.resource_group_name
@@ -44,5 +44,5 @@ data "azurerm_key_vault" "example" {
 data "azurerm_key_vault_secret" "postgres_admin_password" {
   name         = "postgres-admin-password"
   key_vault_id = data.azurerm_key_vault.example.id
-  depends_on = [ azurerm_role_assignment.keyvault ]
+  depends_on   = [azurerm_role_assignment.keyvault]
 }

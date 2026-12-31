@@ -154,10 +154,10 @@ aks_tags = {
 }
 
 # data.tf variables
-postgres_virtual_network_name  = "myRG-vnet"
-common_managed_identity_name   = "myManagedIdentity-eastus"
-key_vault_name                 = "myAksUpgradeKv"
-private_endpoint_subnet_name   = "subnet-pep"
+postgres_virtual_network_name = "myRG-vnet"
+common_managed_identity_name  = "myManagedIdentity-eastus"
+key_vault_name                = "myAksUpgradeKv"
+private_endpoint_subnet_name  = "subnet-pep"
 container_secrets = {
   "tenant-id"          = ""
   "frontend-client-id" = ""
