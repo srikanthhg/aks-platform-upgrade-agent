@@ -6,4 +6,8 @@ locals {
     principal_name = data.azurerm_user_assigned_identity.example.name
     principal_type = "ServicePrincipal"
   }
+  openai_identity = {
+    type         = "SystemAssigned, UserAssigned"
+    identity_ids = [ data.azurerm_user_assigned_identity.example.id ]
+  }
 }

@@ -138,7 +138,7 @@ module "openai" {
   sku_name                           = var.openai_sku_name
   custom_subdomain_name              = var.openai_custom_subdomain_name
   rai_policy_name                    = var.openai_rai_policy_name
-  identity                           = var.openai_identity
+  identity                           = local.openai_identity
   public_network_access_enabled      = var.openai_public_network_access_enabled
   local_auth_enabled                 = var.openai_local_auth_enabled
   outbound_network_access_restricted = var.openai_outbound_network_access_restricted
