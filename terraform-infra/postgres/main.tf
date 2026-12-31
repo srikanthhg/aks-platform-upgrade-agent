@@ -51,6 +51,10 @@ resource "azurerm_postgresql_flexible_server" "this" {
       error_message = "PostgreSQL administrator username and password are required when password authentication is enabled."
     }
 
+    ignore_changes = [
+      zone,
+    ]
+
     precondition {
       condition     = !var.postgres_active_directory_auth_enabled || (var.postgres_active_directory_tenant_id != null && var.entra_administrator != null)
       error_message = "Microsoft Entra authentication requires a tenant ID and an Entra administrator object."
