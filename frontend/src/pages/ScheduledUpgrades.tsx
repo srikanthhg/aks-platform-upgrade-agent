@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, Container, Divider, Grid, Stack, TextField, Typography } from '@mui/material';
 import { api } from '../api';
-import type { RecurringSchedule, RecurringSchedulePayload } from '../types';
+import type { RecurringSchedule, RecurringSchedulePayload, RecurringScheduleRun } from '../types';
 
 const initial: RecurringSchedulePayload = {
   resource_group: '',
@@ -18,6 +18,7 @@ const initial: RecurringSchedulePayload = {
 export default function ScheduledUpgrades() {
   const [form, setForm] = useState(initial);
   const [items, setItems] = useState<RecurringSchedule[]>([]);
+  const [runHistory, setRunHistory] = useState<Record<string, RecurringScheduleRun[]>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -53,6 +54,15 @@ export default function ScheduledUpgrades() {
       else await api.resumeSchedule(id);
       await refresh();
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update schedule.'); }
+    finally { setLoading(false); }
+  }
+
+  async function showRuns(id: string) {
+    setLoading(true); setError('');
+    try {
+      const result = await api.scheduleRuns(id);
+      setRunHistory(current => ({ ...current, [id]: result.items }));
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to load schedule history.'); }
     finally { setLoading(false); }
   }
 
@@ -105,8 +115,16 @@ export default function ScheduledUpgrades() {
                   {item.status === 'ACTIVE' && <Button size="small" onClick={() => void changeStatus(item.id, 'pause')} disabled={loading}>Pause</Button>}
                   {item.status === 'PAUSED' && <Button size="small" onClick={() => void changeStatus(item.id, 'resume')} disabled={loading}>Resume</Button>}
                   {['ACTIVE', 'PAUSED', 'SCHEDULED'].includes(item.status) && <Button size="small" color="error" onClick={() => void cancel(item.id)} disabled={loading}>Cancel</Button>}
+                  <Button size="small" onClick={() => void showRuns(item.id)} disabled={loading}>Run history</Button>
                 </Stack>
               </Stack>
+              {runHistory[item.id] && <Box sx={{ mt: 1, pl: 1 }}>
+                {runHistory[item.id].length === 0 && <Typography variant="caption" color="text.secondary">No recurring occurrences recorded yet.</Typography>}
+                {runHistory[item.id].map(run => <Typography key={run.id} variant="caption" display="block" color="text.secondary">
+                  {new Date(run.scheduled_for).toLocaleString()} · {run.status} · {run.current_version || 'unknown'} → {run.target_version || 'no target'}{run.workflow_thread_id ? ` · workflow ${run.workflow_thread_id}` : ''}
+                  {run.error ? ` · ${run.error}` : ''}
+                </Typography>)}
+              </Box>}
               <Divider sx={{ mt: 2 }} />
             </Box>)}
           </Stack>
