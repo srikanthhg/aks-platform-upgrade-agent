@@ -12,6 +12,7 @@ from agents.supervisor import SupervisorAgent
 from graph.approval import approval_plan_hash
 from graph.state import AKSUpgradeState
 from tools.logger import logger
+from ai_security.boundary import redact_text
 
 _discovery, _validation, _upgrade = DiscoveryAgent(), ValidationAgent(), UpgradeAgent()
 _reporting, _notification, _ai_advisor = ReportingAgent(), NotificationAgent(), AIAdvisor()
@@ -24,7 +25,7 @@ def _safe(name: str, fn, state: AKSUpgradeState) -> dict[str, Any]:
         return fn(dict(state))
     except Exception as exc:
         logger.exception('Node %s failed', name)
-        return {'error': str(exc), 'workflow': {**state.get('workflow', {}), 'status': 'FAILED', 'current_step': name}}
+        return {'error': redact_text(str(exc)), 'workflow': {**state.get('workflow', {}), 'status': 'FAILED', 'current_step': name}}
 
 
 def discovery_node(state): return _safe('discovery', _discovery.run, state)
@@ -39,7 +40,7 @@ def ai_advisor_node(state):
         return {'ai_advisor': result}
     except Exception as exc:
         logger.exception('AI advisor failed; continuing without AI advice')
-        return {'ai_advisor': {'enabled': True, 'status': 'UNAVAILABLE', 'summary': 'Azure OpenAI analysis failed. Continue using deterministic validation only.', 'error': str(exc)[:1000], 'risks': [], 'recommendations': [], 'questions': [], 'advisory_only': True}}
+        return {'ai_advisor': {'enabled': True, 'status': 'UNAVAILABLE', 'summary': 'Azure OpenAI analysis failed. Continue using deterministic validation only.', 'error': redact_text(str(exc))[:1000], 'risks': [], 'recommendations': [], 'questions': [], 'advisory_only': True}}
 
 
 def supervisor_node(state):
@@ -85,14 +86,22 @@ def approval_node(state):
         'supervisor': state.get('supervisor', {}),
         'plan_hash': plan_hash,
     })
-    approved = bool(response.get('approved', False))
+    approved_value = response.get('approved', False)
+    if not isinstance(approved_value, bool):
+        raise PermissionError('Approval response must contain a boolean approved value.')
+    approved = approved_value
+    approved_by = response.get('approved_by')
+    approved_at = response.get('approved_at')
+    comment = response.get('comment')
+    if comment is not None and (not isinstance(comment, str) or len(comment) > 1000):
+        raise PermissionError('Approval comment must be a string of at most 1000 characters.')
     if approved and response.get('plan_hash') != plan_hash:
         raise PermissionError('Approval does not match the current upgrade plan. Request a new approval.')
-    if approved and not response.get('approved_by'):
+    if approved and (not isinstance(approved_by, str) or not approved_by.strip()):
         raise PermissionError('An authenticated operator identity is required for approval.')
-    if approved and not response.get('approved_at'):
+    if approved and (not isinstance(approved_at, str) or not approved_at.strip()):
         raise PermissionError('A timestamped operator approval is required.')
-    return {'approval': {'approved': approved, 'approved_by': response.get('approved_by'), 'comment': response.get('comment'), 'plan_hash': plan_hash, 'approved_at': response.get('approved_at'), 'status': 'APPROVED' if approved else 'REJECTED'}}
+    return {'approval': {'approved': approved, 'approved_by': approved_by, 'comment': comment, 'plan_hash': plan_hash, 'approved_at': approved_at, 'status': 'APPROVED' if approved else 'REJECTED'}}
 
 
 def stop_node(state):
