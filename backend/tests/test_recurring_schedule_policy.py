@@ -116,3 +116,46 @@ def test_schedule_dispatch_queues_workflow_and_never_calls_upgrade_commands(monk
     assert calls["payload"]["target_version"] == "1.32.7"
     assert calls["actor"] == "operator@example.com"
     assert calls["idempotency_key"] == "run-123"
+
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+from services.scheduled_upgrades import ScheduledUpgradeConflictError, ScheduledUpgradeService
+
+
+def test_recurring_schedule_persists_pauses_resumes_and_cancels():
+    service = ScheduledUpgradeService(workflow_service=object())
+    cluster = f"aks-{uuid4().hex[:8]}"
+    payload = {
+        "resource_group": "rg-scheduler-tests",
+        "cluster_name": cluster,
+        "target_version_policy": "latest",
+        "target_version": None,
+        "dry_run": True,
+        "max_surge": "33%",
+        "cron_expression": "0 18 * * 1-5",
+        "timezone_name": "Asia/Kolkata",
+    }
+    created = service.create(payload, "schedule-test-operator")
+    try:
+        assert created["status"] == "ACTIVE"
+        assert created["next_run_at"] > datetime.now(timezone.utc)
+        assert created["cron_expression"] == payload["cron_expression"]
+
+        with pytest.raises(ScheduledUpgradeConflictError, match="already exists"):
+            service.create(payload, "schedule-test-operator")
+
+        paused = service.pause(created["id"], "schedule-test-operator")
+        assert paused["status"] == "PAUSED"
+
+        resumed = service.resume(created["id"], "schedule-test-operator")
+        assert resumed["status"] == "ACTIVE"
+        assert resumed["next_run_at"] > datetime.now(timezone.utc)
+
+        cancelled = service.cancel(created["id"], "schedule-test-operator")
+        assert cancelled["status"] == "CANCELLED"
+    finally:
+        from database import connect_db
+        with connect_db(autocommit=True) as connection:
+            connection.execute("DELETE FROM scheduled_upgrade_runs WHERE schedule_id=%s", (created["id"],))
+            connection.execute("DELETE FROM scheduled_upgrades WHERE id=%s", (created["id"],))
