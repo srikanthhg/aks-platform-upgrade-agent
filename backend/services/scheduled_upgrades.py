@@ -140,6 +140,25 @@ class ScheduledUpgradeService:
         with connect_db(autocommit=True, row_factory=dict_row) as conn:
             row = conn.execute(
                 """UPDATE scheduled_upgrades SET status='CANCELLED', updated_at=now()
+                   WHERE id=%s AND status IN ('ACTIVE','PAUSED')
+                   RETURNING id::text, payload, cron_expression, timezone_name, next_run_at,
+                             created_by, status, last_run_at, last_workflow_thread_id,
+                             error, created_at, updated_at""",
+                (schedule_id,),
+            ).fetchone()
+        if not row:
+            current = self.get(schedule_id)
+            raise ScheduledUpgradeConflictError(
+                f"Only ACTIVE or PAUSED schedules can be cancelled (current status: {current['status']})."
+            )
+        write_audit("scheduled_upgrade_cancelled", actor, {"schedule_id": schedule_id})
+        return dict(row)
+
+
+    def pause(self, schedule_id: str, actor: str) -> dict[str, Any]:
+        with connect_db(autocommit=True, row_factory=dict_row) as conn:
+            row = conn.execute(
+                """UPDATE scheduled_upgrades SET status='PAUSED', updated_at=now()
                    WHERE id=%s AND status='ACTIVE'
                    RETURNING id::text, payload, cron_expression, timezone_name, next_run_at,
                              created_by, status, last_run_at, last_workflow_thread_id,
@@ -149,10 +168,50 @@ class ScheduledUpgradeService:
         if not row:
             current = self.get(schedule_id)
             raise ScheduledUpgradeConflictError(
-                f"Only ACTIVE schedules can be cancelled (current status: {current['status']})."
+                f"Only ACTIVE schedules can be paused (current status: {current['status']})."
             )
-        write_audit("scheduled_upgrade_cancelled", actor, {"schedule_id": schedule_id})
+        write_audit("scheduled_upgrade_paused", actor, {"schedule_id": schedule_id})
         return dict(row)
+
+    def resume(self, schedule_id: str, actor: str) -> dict[str, Any]:
+        current = self.get(schedule_id)
+        if current["status"] != "PAUSED":
+            raise ScheduledUpgradeConflictError(
+                f"Only PAUSED schedules can be resumed (current status: {current['status']})."
+            )
+        next_run = next_cron_occurrence(
+            current["cron_expression"], current["timezone_name"], datetime.now(timezone.utc)
+        )
+        with connect_db(autocommit=True, row_factory=dict_row) as conn:
+            row = conn.execute(
+                """UPDATE scheduled_upgrades SET status='ACTIVE', next_run_at=%s,
+                   error=NULL, updated_at=now()
+                   WHERE id=%s AND status='PAUSED'
+                   RETURNING id::text, payload, cron_expression, timezone_name, next_run_at,
+                             created_by, status, last_run_at, last_workflow_thread_id,
+                             error, created_at, updated_at""",
+                (next_run, schedule_id),
+            ).fetchone()
+        if not row:
+            raise ScheduledUpgradeConflictError("Schedule state changed while it was being resumed.")
+        write_audit("scheduled_upgrade_resumed", actor, {
+            "schedule_id": schedule_id, "next_run_at": next_run.isoformat()
+        })
+        return dict(row)
+
+    def list_runs(self, schedule_id: str, limit: int = 50) -> list[dict[str, Any]]:
+        # Confirm the schedule exists so an unknown ID is a clean 404.
+        self.get(schedule_id)
+        with connect_db(row_factory=dict_row) as conn:
+            rows = conn.execute(
+                """SELECT id::text, schedule_id::text, scheduled_for, status,
+                          workflow_thread_id, current_version, target_version, error,
+                          created_at, updated_at
+                   FROM scheduled_upgrade_runs WHERE schedule_id=%s
+                   ORDER BY scheduled_for DESC LIMIT %s""",
+                (schedule_id, limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def _claim_one(self) -> dict[str, Any] | None:
         now = datetime.now(timezone.utc)
