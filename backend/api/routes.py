@@ -51,6 +51,39 @@ def list_scheduled_upgrades(limit: int = Query(default=100, ge=1, le=200), actor
     return {'items': schedule_service.list(limit)}
 
 
+
+@router.get('/scheduled-upgrades/{schedule_id}/runs')
+def scheduled_upgrade_runs(
+    schedule_id: str,
+    limit: int = Query(default=50, ge=1, le=200),
+    actor: str = Depends(require_api_key),
+):
+    try:
+        return {'items': schedule_service.list_runs(schedule_id, limit)}
+    except ScheduledUpgradeNotFoundError as exc:
+        raise HTTPException(404, 'Scheduled upgrade not found.') from exc
+
+
+@router.post('/scheduled-upgrades/{schedule_id}/pause')
+def pause_scheduled_upgrade(schedule_id: str, actor: str = Depends(require_api_key)):
+    try:
+        return schedule_service.pause(schedule_id, actor)
+    except ScheduledUpgradeNotFoundError as exc:
+        raise HTTPException(404, 'Scheduled upgrade not found.') from exc
+    except ScheduledUpgradeConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.post('/scheduled-upgrades/{schedule_id}/resume')
+def resume_scheduled_upgrade(schedule_id: str, actor: str = Depends(require_api_key)):
+    try:
+        return schedule_service.resume(schedule_id, actor)
+    except ScheduledUpgradeNotFoundError as exc:
+        raise HTTPException(404, 'Scheduled upgrade not found.') from exc
+    except ScheduledUpgradeConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
 @router.delete('/scheduled-upgrades/{schedule_id}')
 def cancel_scheduled_upgrade(schedule_id: str, actor: str = Depends(require_api_key)):
     try:
