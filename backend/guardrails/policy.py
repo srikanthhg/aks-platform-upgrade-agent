@@ -40,6 +40,14 @@ def evaluate_start_request(payload: dict[str, Any], settings: Settings) -> Polic
     if settings.app_environment == "production" and settings.auth_mode != "entra_id":
         return PolicyDecision(False, "Production workflows require Microsoft Entra ID authentication.")
 
+    if settings.app_environment == "production" and not all(
+        (settings.allowed_subscription_ids.strip(), settings.allowed_resource_groups.strip(), settings.allowed_cluster_names.strip())
+    ):
+        return PolicyDecision(
+            False,
+            "Production requires explicit subscription, resource-group and AKS-cluster allowlists.",
+        )
+
     checks = (
         ("subscription_id", settings.allowed_subscription_ids, "subscription"),
         ("resource_group", settings.allowed_resource_groups, "resource group"),
