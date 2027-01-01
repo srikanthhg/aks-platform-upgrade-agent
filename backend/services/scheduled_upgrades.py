@@ -343,7 +343,10 @@ class ScheduledUpgradeService:
             elif payload.get("target_version_policy", "latest") == "latest":
                 newer = [version for version in allowed if normalize_version(version) > normalize_version(current)]
                 if not newer:
-                    self._finish_run(run_id, "NO_UPGRADE_AVAILABLE", current_version=current)
+                    if occurrence.get("legacy_one_time"):
+                        self._finish_legacy(schedule_id, "NO_UPGRADE_AVAILABLE", current_version=current)
+                    else:
+                        self._finish_run(run_id, "NO_UPGRADE_AVAILABLE", current_version=current)
                     return True
                 target = max(newer, key=normalize_version)
             else:
@@ -355,29 +358,53 @@ class ScheduledUpgradeService:
             result = self.workflow_service.start(
                 {**payload, "target_version": target},
                 occurrence["created_by"],
-                idempotency_key=run_id,
+                idempotency_key=f"legacy-one-time:{schedule_id}" if occurrence.get("legacy_one_time") else run_id,
             )
-            self._finish_run(
-                run_id, "DISPATCHED", workflow_thread_id=result["thread_id"],
-                current_version=current, target_version=target,
-            )
-            with connect_db(autocommit=True) as conn:
-                conn.execute(
-                    "UPDATE scheduled_upgrades SET last_workflow_thread_id=%s, updated_at=now() WHERE id=%s",
-                    (result["thread_id"], schedule_id),
+            if occurrence.get("legacy_one_time"):
+                self._finish_legacy(
+                    schedule_id, "DISPATCHED", workflow_thread_id=result["thread_id"],
+                    current_version=current, target_version=target,
                 )
+            else:
+                self._finish_run(
+                    run_id, "DISPATCHED", workflow_thread_id=result["thread_id"],
+                    current_version=current, target_version=target,
+                )
+                with connect_db(autocommit=True) as conn:
+                    conn.execute(
+                        "UPDATE scheduled_upgrades SET last_workflow_thread_id=%s, updated_at=now() WHERE id=%s",
+                        (result["thread_id"], schedule_id),
+                    )
             write_audit("scheduled_upgrade_workflow_created", occurrence["created_by"], {
                 "schedule_id": schedule_id, "run_id": run_id, "workflow_thread_id": result["thread_id"],
                 "current_version": current, "target_version": target,
                 "dry_run": payload.get("dry_run", True), "status": "QUEUED",
             })
         except Exception as exc:
-            self._finish_run(run_id, "FAILED", error=str(exc)[:4000])
+            if occurrence.get("legacy_one_time"):
+                self._finish_legacy(schedule_id, "FAILED", error=str(exc)[:4000])
+            else:
+                self._finish_run(run_id, "FAILED", error=str(exc)[:4000])
             write_audit("scheduled_upgrade_run_failed", occurrence["created_by"], {
                 "schedule_id": schedule_id, "run_id": run_id, "error_type": type(exc).__name__,
                 "error": str(exc)[:1000],
             })
         return True
+
+    @staticmethod
+    def _finish_legacy(
+        schedule_id: str, status: str, *, workflow_thread_id: str | None = None,
+        current_version: str | None = None, target_version: str | None = None, error: str | None = None,
+    ) -> None:
+        with connect_db(autocommit=True) as conn:
+            conn.execute(
+                """UPDATE scheduled_upgrades SET status=%s, workflow_thread_id=%s,
+                   last_workflow_thread_id=%s,
+                   dispatched_at=CASE WHEN %s='DISPATCHED' THEN now() ELSE dispatched_at END,
+                   dispatch_lease_until=NULL, error=%s, updated_at=now()
+                   WHERE id=%s AND status='DISPATCHING'""",
+                (status, workflow_thread_id, workflow_thread_id, status, error, schedule_id),
+            )
 
     @staticmethod
     def _finish_run(
