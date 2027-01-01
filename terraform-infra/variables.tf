@@ -333,12 +333,12 @@ variable "aks_default_node_pool_enable_auto_scaling" {
 variable "aks_default_node_pool_min_count" {
   description = "Minimum system node count."
   type        = number
-  default     = 2
+  default     = 1
 }
 variable "aks_default_node_pool_max_count" {
   description = "Maximum system node count."
   type        = number
-  default     = 5
+  default     = 3
 }
 variable "aks_default_node_pool_max_pods" {
   description = "Maximum pods per system node."
