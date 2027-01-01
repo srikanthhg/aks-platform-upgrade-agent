@@ -5,7 +5,7 @@
 - Workflow start requests are evaluated by deterministic policy code before a cluster lock is acquired or a worker job is queued.
 - Real upgrades are rejected unless `ALLOW_REAL_UPGRADES=true`; the default remains `false`.
 - Production workflow starts require Microsoft Entra ID authentication.
-- Optional exact-match allowlists restrict subscription IDs, resource groups and AKS cluster names. Configure these in production to scope the agent to approved targets.
+- Exact-match allowlists restrict subscription IDs, resource groups and AKS cluster names when configured. All three are mandatory for production workflow admission.
 - Request validation rejects malformed subscription IDs, non-DNS-compatible AKS cluster names and max-surge values outside 1–100.
 - Existing execution-time controls remain in force: supported-version validation, pre-upgrade health checks, human approval, approval expiry, approval-plan fingerprint, operation ledger and post-upgrade health checks.
 
@@ -21,7 +21,7 @@ ALLOWED_RESOURCE_GROUPS=<approved-resource-group>
 ALLOWED_CLUSTER_NAMES=<approved-aks-name>
 ```
 
-Leave `ALLOW_REAL_UPGRADES=false` until the staging validation and operational approval gates below are complete. Empty allowlists do not restrict that dimension; production operators should populate all three.
+Leave `ALLOW_REAL_UPGRADES=false` until the staging validation and operational approval gates below are complete. Empty allowlists do not restrict that dimension in non-production environments. Production admission fails closed unless all three allowlists are populated.
 
 ## Required before production real-upgrade enablement
 
