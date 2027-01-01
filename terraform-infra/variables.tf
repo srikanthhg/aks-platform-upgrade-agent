@@ -318,7 +318,7 @@ variable "aks_default_node_pool_name" {
 variable "aks_default_node_pool_vm_size" {
   description = "System node pool VM size."
   type        = string
-  default     = "Standard_D2s_v5"
+  default     = "Standard_D2ps_v6"
 }
 variable "aks_default_node_pool_node_count" {
   description = "Initial system node count."
