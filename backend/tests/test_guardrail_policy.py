@@ -76,6 +76,21 @@ def test_production_requires_entra_authentication():
     assert "Microsoft Entra ID" in decision.reason
 
 
-def test_production_allows_entra_dry_run():
+def test_production_requires_explicit_target_allowlists():
     decision = evaluate_start_request(payload(), settings(app_environment="production", auth_mode="entra_id"))
+    assert decision.allowed is False
+    assert "explicit" in decision.reason
+
+
+def test_production_allows_entra_dry_run_with_all_target_allowlists():
+    decision = evaluate_start_request(
+        payload(),
+        settings(
+            app_environment="production",
+            auth_mode="entra_id",
+            allowed_subscription_ids="00000000-0000-0000-0000-000000000001",
+            allowed_resource_groups="rg-platform",
+            allowed_cluster_names="aks-prod-eastus",
+        ),
+    )
     assert decision.allowed is True
