@@ -25,7 +25,7 @@ def test_bearer_tokens_are_redacted_from_text():
 
 def test_context_is_bounded():
     with pytest.raises(ValueError, match="size limit"):
-        serialize_untrusted_context({"large": "x" * 30_000})
+        serialize_untrusted_context({"large": ["x" * 4_000 for _ in range(7)]})
 
 
 def test_deeply_nested_context_is_truncated():
