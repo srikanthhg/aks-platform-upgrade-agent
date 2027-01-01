@@ -50,7 +50,7 @@ env:
   ACR_NAME: "upgradeagent" # Must be globally unique, alphanumeric only
   VNET_NAME: "myVNet"
   SUBNET_NAME: "subnet-pep"
-  PE_NAME: "pe-myAksUpgradeKeyVault"
+  PE_NAME: "pe-myAksUpgradeKv"
   PE_STORAGE_NAME: "pe-myaksupgradeagent-blob"
   DNS_ZONE: "privatelink.blob.core.windows.net"
   RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
