@@ -8,6 +8,7 @@ import traceback
 from config import get_settings
 from services.job_queue import JobQueue, LeaseLostError
 from services.workflow_service import WorkflowService
+from services.scheduled_upgrades import ScheduledUpgradeService
 from telemetry import initialize_telemetry, record_heartbeat_failure, record_worker_job, reset_log_context, set_log_context
 from tools.logger import logger
 
@@ -26,6 +27,22 @@ settings = get_settings()
 initialize_telemetry(settings.applicationinsights_connection_string, "worker")
 queue = JobQueue()
 service = WorkflowService(queue=queue)
+scheduler = ScheduledUpgradeService(workflow_service=service)
+
+
+def dispatch_schedules():
+    while running:
+        try:
+            scheduler.dispatch_one_due()
+        except Exception:
+            logger.exception("Recurring schedule dispatcher failed")
+        time.sleep(2)
+
+
+scheduler_thread = threading.Thread(
+    target=dispatch_schedules, name="recurring-schedule-dispatcher", daemon=True
+)
+scheduler_thread.start()
 
 lease_minutes = 3
 heartbeat_interval_seconds = 30
@@ -94,4 +111,5 @@ while running:
             record_worker_job(terminal_status, time.perf_counter() - job_started)
         reset_log_context(context_tokens)
 
+scheduler_thread.join(timeout=5)
 logger.info("Workflow worker stopped")
