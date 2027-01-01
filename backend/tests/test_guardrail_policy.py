@@ -10,6 +10,7 @@ def settings(**overrides):
         "app_environment": "development",
         "auth_mode": "api_key",
         "allow_real_upgrades": False,
+        "default_dry_run": True,
         "allowed_subscription_ids": "",
         "allowed_resource_groups": "",
         "allowed_cluster_names": "",
