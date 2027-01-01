@@ -98,7 +98,6 @@ class ScheduledUpgradeService:
             conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS last_run_at timestamptz")
             conn.execute("ALTER TABLE scheduled_upgrades ALTER COLUMN scheduled_at DROP NOT NULL")
             conn.execute("ALTER TABLE scheduled_upgrades ALTER COLUMN status SET DEFAULT 'ACTIVE'")
-            conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_due ON scheduled_upgrades(status, next_run_at)")
             conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_next_due ON scheduled_upgrades(status, next_run_at)")
             conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS ux_scheduled_upgrades_cluster_active
                 ON scheduled_upgrades (
