@@ -3,6 +3,7 @@ from typing import Any, TypedDict
 
 class AKSUpgradeState(TypedDict, total=False):
     cluster: dict[str, Any]
+    version_lifecycle: dict[str, Any]
     validation: dict[str, Any]
     ai_advisor: dict[str, Any]
     supervisor: dict[str, Any]
