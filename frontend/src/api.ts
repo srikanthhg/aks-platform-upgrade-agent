@@ -1,6 +1,6 @@
 import { InteractionRequiredAuthError } from '@azure/msal-browser';
 import { msalInstance, apiScope } from './auth';
-import type { AuditEvent, RecurringSchedule, RecurringSchedulePayload, StartPayload, WorkflowResponse } from './types';
+import type { AuditEvent, RecurringSchedule, RecurringSchedulePayload, RecurringScheduleRun, StartPayload, WorkflowResponse } from './types';
 
 // Empty by default: the browser calls the same-origin Nginx reverse proxy.
 const configuredBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
@@ -56,5 +56,5 @@ export const api = {
   cancelSchedule: (id: string) => request<RecurringSchedule>(`/api/v1/scheduled-upgrades/${id}`, { method: 'DELETE' }),
   pauseSchedule: (id: string) => request<RecurringSchedule>(`/api/v1/scheduled-upgrades/${id}/pause`, { method: 'POST' }),
   resumeSchedule: (id: string) => request<RecurringSchedule>(`/api/v1/scheduled-upgrades/${id}/resume`, { method: 'POST' }),
-  scheduleRuns: (id: string) => request<{ items: unknown[] }>(`/api/v1/scheduled-upgrades/${id}/runs`),
+  scheduleRuns: (id: string) => request<{ items: RecurringScheduleRun[] }>(`/api/v1/scheduled-upgrades/${id}/runs`),
 };
