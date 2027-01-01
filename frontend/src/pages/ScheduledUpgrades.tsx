@@ -95,7 +95,7 @@ export default function ScheduledUpgrades() {
               <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2}>
                 <Box>
                   <Typography fontWeight={700}>{item.payload.cluster_name} · {item.payload.resource_group}</Typography>
-                  <Typography variant="body2" color="text.secondary">{item.cron_expression} ({item.timezone_name}) · Next: {new Date(item.next_run_at).toLocaleString()}</Typography>
+                  <Typography variant="body2" color="text.secondary">{item.cron_expression ? `${item.cron_expression} (${item.timezone_name})` : `Legacy one-time schedule (${item.timezone_name})`} · Next: {new Date(item.next_run_at).toLocaleString()}</Typography>
                   <Typography variant="body2" color="text.secondary">Target: {item.payload.target_version_policy === 'specific' ? item.payload.target_version : 'Latest Azure-supported'} · {item.payload.dry_run ? 'Dry run' : 'Real upgrade request'}</Typography>
                   {item.last_workflow_thread_id && <Typography variant="caption">Last workflow: {item.last_workflow_thread_id}</Typography>}
                   {item.error && <Alert severity="error" sx={{ mt: 1 }}>{item.error}</Alert>}
@@ -104,7 +104,7 @@ export default function ScheduledUpgrades() {
                   <Chip size="small" label={item.status} color={item.status === 'ACTIVE' ? 'success' : 'default'} />
                   {item.status === 'ACTIVE' && <Button size="small" onClick={() => void changeStatus(item.id, 'pause')} disabled={loading}>Pause</Button>}
                   {item.status === 'PAUSED' && <Button size="small" onClick={() => void changeStatus(item.id, 'resume')} disabled={loading}>Resume</Button>}
-                  {['ACTIVE', 'PAUSED'].includes(item.status) && <Button size="small" color="error" onClick={() => void cancel(item.id)} disabled={loading}>Cancel</Button>}
+                  {['ACTIVE', 'PAUSED', 'SCHEDULED'].includes(item.status) && <Button size="small" color="error" onClick={() => void cancel(item.id)} disabled={loading}>Cancel</Button>}
                 </Stack>
               </Stack>
               <Divider sx={{ mt: 2 }} />
