@@ -111,3 +111,19 @@ Provision Azure infrastructure with your Terraform implementation. This applicat
 ## Production status
 
 This repository is a deployment-ready candidate, not proof that your Azure environment is production validated. Complete [docs/production-validation.md](docs/production-validation.md) against a disposable AKS cluster before enabling real upgrades.
+
+## Recurring AKS upgrade schedules
+
+Operators can configure one recurring five-field cron expression per AKS cluster, with an explicit IANA timezone (for example, `0 18 * * 1-5` and `Asia/Kolkata`). The dashboard supports latest Azure-supported upgrade selection or a pinned target version, and schedules can be listed, paused, resumed, or cancelled.
+
+At each occurrence the worker:
+1. Discovers the cluster's current Kubernetes version with Azure CLI.
+2. Reads the upgrade versions Azure currently offers for that cluster.
+3. Selects the highest offered version or validates the configured pinned version against Azure's current list.
+4. Creates a normal queued upgrade workflow; the existing LangGraph pipeline performs pre-upgrade validation and reporting.
+5. For every real upgrade, pauses at the authenticated operator approval gate bound to the exact plan. A cron occurrence never calls an AKS upgrade command directly.
+
+Dry-run is the default. Real upgrades still require both `dry_run=false` and server-side `ALLOW_REAL_UPGRADES=true`, followed by a fresh human approval. The model cannot approve. If no Azure-supported upgrade is available, the occurrence is recorded as `NO_UPGRADE_AVAILABLE`. Missed cron ticks during worker downtime are coalesced into one occurrence rather than replayed as a backlog of upgrades. Each occurrence has a durable run record and idempotency key so dispatcher recovery does not create duplicate workflows.
+
+Existing one-time schedule rows created by the earlier PR #29 schema are migrated compatibly and continue to dispatch through the same guarded workflow path. Recurring schedules use PostgreSQL durable state and are dispatched by the dedicated worker; keep at least one worker replica running. API endpoints: `POST/GET /api/v1/scheduled-upgrades`, `DELETE /api/v1/scheduled-upgrades/{id}`, `POST /api/v1/scheduled-upgrades/{id}/pause`, `POST /api/v1/scheduled-upgrades/{id}/resume`, and `GET /api/v1/scheduled-upgrades/{id}/runs`.
+
