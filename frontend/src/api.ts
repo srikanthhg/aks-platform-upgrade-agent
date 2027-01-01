@@ -54,4 +54,7 @@ export const api = {
   scheduled: () => request<{ items: RecurringSchedule[] }>('/api/v1/scheduled-upgrades'),
   createSchedule: (payload: RecurringSchedulePayload) => request<RecurringSchedule>('/api/v1/scheduled-upgrades', { method: 'POST', body: JSON.stringify(payload) }),
   cancelSchedule: (id: string) => request<RecurringSchedule>(`/api/v1/scheduled-upgrades/${id}`, { method: 'DELETE' }),
+  pauseSchedule: (id: string) => request<RecurringSchedule>(`/api/v1/scheduled-upgrades/${id}/pause`, { method: 'POST' }),
+  resumeSchedule: (id: string) => request<RecurringSchedule>(`/api/v1/scheduled-upgrades/${id}/resume`, { method: 'POST' }),
+  scheduleRuns: (id: string) => request<{ items: unknown[] }>(`/api/v1/scheduled-upgrades/${id}/runs`),
 };
