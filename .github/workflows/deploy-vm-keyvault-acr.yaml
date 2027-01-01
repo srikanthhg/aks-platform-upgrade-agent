@@ -346,8 +346,9 @@ jobs:
           az network private-dns link vnet delete --resource-group "$RG_NAME" --zone-name "privatelink.vaultcore.azure.net" --name "${VNET_NAME}-link" --yes
           az network private-dns zone delete --resource-group "$RG_NAME" --name "privatelink.vaultcore.azure.net" --yes
 
-          # Delete Key Vault (remains soft-deleted for 90 days)
+          # Delete Key Vault, then purge it so the name can be reused. Purge is permanent.
           az keyvault delete --name "$KV_NAME" --resource-group "$RG_NAME"
+          az keyvault purge --name "$KV_NAME"
 
       - name: Destroy Container Registry
         if: inputs.action == 'destroy-prerequisites' && (inputs.resource == 'all' || inputs.resource == 'acr')
