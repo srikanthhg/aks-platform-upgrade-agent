@@ -42,6 +42,8 @@ def start(request: StartWorkflowRequest, actor: str = Depends(require_api_key)):
 def create_scheduled_upgrade(request: RecurringScheduleRequest, actor: str = Depends(require_api_key)):
     try:
         return schedule_service.create(request.model_dump(), actor)
+    except ScheduledUpgradeConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
