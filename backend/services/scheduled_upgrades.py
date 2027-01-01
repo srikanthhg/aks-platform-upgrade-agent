@@ -55,9 +55,14 @@ class ScheduledUpgradeService:
                 CREATE TABLE IF NOT EXISTS scheduled_upgrades (
                     id uuid PRIMARY KEY,
                     payload jsonb NOT NULL,
-                    cron_expression text NOT NULL,
+                    cron_expression text,
                     timezone_name text NOT NULL,
-                    next_run_at timestamptz NOT NULL,
+                    next_run_at timestamptz,
+                    scheduled_at timestamptz,
+                    dispatch_lease_until timestamptz,
+                    dispatched_at timestamptz,
+                    workflow_thread_id text,
+                    last_workflow_thread_id text,
                     created_by text NOT NULL,
                     status text NOT NULL DEFAULT 'ACTIVE',
                     last_run_at timestamptz,
@@ -83,6 +88,16 @@ class ScheduledUpgradeService:
                     UNIQUE(schedule_id, scheduled_for)
                 )
             """)
+            # Additive compatibility migration for the one-time schedule table created by PR #29.
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS cron_expression text")
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS next_run_at timestamptz")
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS scheduled_at timestamptz")
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS dispatch_lease_until timestamptz")
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS dispatched_at timestamptz")
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS workflow_thread_id text")
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS last_workflow_thread_id text")
+            conn.execute("ALTER TABLE scheduled_upgrades ALTER COLUMN scheduled_at DROP NOT NULL")
+            conn.execute("ALTER TABLE scheduled_upgrades ALTER COLUMN status SET DEFAULT 'ACTIVE'")
             conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_due ON scheduled_upgrades(status, next_run_at)")
             conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS ux_scheduled_upgrades_cluster_active
                 ON scheduled_upgrades (
@@ -127,8 +142,8 @@ class ScheduledUpgradeService:
     def list(self, limit: int = 100) -> list[dict[str, Any]]:
         with connect_db(row_factory=dict_row) as conn:
             rows = conn.execute(
-                """SELECT id::text, payload, cron_expression, timezone_name, next_run_at,
-                          created_by, status, last_run_at, last_workflow_thread_id,
+                """SELECT id::text, payload, cron_expression, timezone_name, COALESCE(next_run_at, scheduled_at) AS next_run_at,
+                          created_by, status, last_run_at, COALESCE(last_workflow_thread_id, workflow_thread_id) AS last_workflow_thread_id,
                           error, created_at, updated_at
                    FROM scheduled_upgrades ORDER BY next_run_at LIMIT %s""",
                 (limit,),
@@ -152,7 +167,7 @@ class ScheduledUpgradeService:
         with connect_db(autocommit=True, row_factory=dict_row) as conn:
             row = conn.execute(
                 """UPDATE scheduled_upgrades SET status='CANCELLED', updated_at=now()
-                   WHERE id=%s AND status IN ('ACTIVE','PAUSED')
+                   WHERE id=%s AND status IN ('ACTIVE','PAUSED','SCHEDULED')
                    RETURNING id::text, payload, cron_expression, timezone_name, next_run_at,
                              created_by, status, last_run_at, last_workflow_thread_id,
                              error, created_at, updated_at""",
@@ -161,7 +176,7 @@ class ScheduledUpgradeService:
         if not row:
             current = self.get(schedule_id)
             raise ScheduledUpgradeConflictError(
-                f"Only ACTIVE or PAUSED schedules can be cancelled (current status: {current['status']})."
+                f"Only ACTIVE, PAUSED or legacy SCHEDULED schedules can be cancelled (current status: {current['status']})."
             )
         write_audit("scheduled_upgrade_cancelled", actor, {"schedule_id": schedule_id})
         return dict(row)
