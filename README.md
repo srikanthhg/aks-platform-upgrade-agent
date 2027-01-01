@@ -30,6 +30,12 @@ Dedicated LangGraph worker
 - The model does not run arbitrary shell commands, Azure CLI, kubectl, change cluster state, bypass validation, or approve its own recommendations.
 - Every real upgrade requires an authenticated Entra operator approval bound to a SHA-256 hash of the cluster, target version, node pools, max surge, and validation facts. The executor checks this independently.
 
+## Kubernetes version lifecycle alerts
+
+During cluster discovery, the backend checks the installed Kubernetes minor version against the upstream lifecycle catalog at `https://endoflife.date/api/kubernetes.json`. A version within 90 days of its upstream EOL date is marked `ENDING_SOON`; a version past that date is marked `EOL`. When Teams notifications are enabled, the existing notifier sends an alert for either finding. Catalog/network failures are reported as `UNKNOWN` and do not block discovery or upgrades.
+
+This is an **upstream Kubernetes lifecycle** signal, not a definitive Microsoft AKS support-plan determination. AKS support can vary by Azure region and support plan; verify the exact status in Microsoft's AKS documentation. The check runs during workflow discovery and is not a continuous fleet-wide monitor.
+
 ## Repository layout
 
 ```text
