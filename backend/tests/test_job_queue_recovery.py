@@ -40,3 +40,24 @@ def test_expired_running_job_becomes_interrupted_and_is_not_reclaimed():
     finally:
         with connect_db(get_settings().database_url, autocommit=True) as connection:
             connection.execute("DELETE FROM workflow_jobs WHERE id=%s", (job_id,))
+
+
+
+def test_idempotency_key_prevents_duplicate_scheduled_workflow_jobs():
+    queue = JobQueue()
+    key = f"scheduled-test-{uuid.uuid4()}"
+    first_thread = str(uuid.uuid4())
+    duplicate_thread = str(uuid.uuid4())
+    try:
+        first = queue.enqueue_idempotent(
+            first_thread, "start", {"state": {}, "actor": "test"}, key
+        )
+        second = queue.enqueue_idempotent(
+            duplicate_thread, "start", {"state": {}, "actor": "test"}, key
+        )
+        assert first["thread_id"] == first_thread
+        assert second["thread_id"] == first_thread
+        assert queue.find_by_idempotency_key(key)["thread_id"] == first_thread
+    finally:
+        with connect_db(get_settings().database_url, autocommit=True) as connection:
+            connection.execute("DELETE FROM workflow_jobs WHERE idempotency_key=%s", (key,))
