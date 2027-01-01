@@ -20,6 +20,16 @@ on:
         description: 'Azure VM Size'
         required: true
         default: 'Standard_B2s'
+      resource:
+        description: 'Resource (used only by the prerequisites actions)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - keyvault
+          - storage
+          - acr
       action:
         description: 'Action to perform'
         required: true
@@ -41,6 +51,8 @@ env:
   VNET_NAME: "myVNet"
   SUBNET_NAME: "subnet-pep"
   PE_NAME: "pe-myAksUpgradeKeyVault"
+  PE_STORAGE_NAME: "pe-myaksupgradeagent-blob"
+  DNS_ZONE: "privatelink.blob.core.windows.net"
   RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
   
 jobs:
@@ -186,17 +198,25 @@ jobs:
           if [ -n "$PIP_ID" ]; then az network public-ip delete --ids "$PIP_ID"; fi
           if [ -n "$NSG_ID" ]; then az network nsg delete --ids "$NSG_ID"; fi
 
-      - name: deploy-pre-requisites
-        if: inputs.action == 'deploy-prerequisites'
+      - name: Deploy Container Registry
+        if: inputs.action == 'deploy-prerequisites' && (inputs.resource == 'all' || inputs.resource == 'acr')
         run: |
-          #   Create Azure Container Registry
           az acr create \
             --resource-group "$RG_NAME" \
             --name "$ACR_NAME" \
             --sku Basic
           
-          #  Create Azure Key Vault with RBAC and purge protection
-          az keyvault create --name $KV_NAME --resource-group $RG_NAME --location $LOCATION  --sku standard --retention-days 90 --enable-rbac-authorization true --public-network-access Disabled
+      - name: Deploy Key Vault
+        if: inputs.action == 'deploy-prerequisites' && (inputs.resource == 'all' || inputs.resource == 'keyvault')
+        run: |
+          # Reuse the vault if it exists, recover it if soft-deleted, otherwise create it
+          if ! az keyvault show --name "$KV_NAME" --resource-group "$RG_NAME" >/dev/null 2>&1; then
+            if [ -n "$(az keyvault list-deleted --query "[?name=='$KV_NAME'].name" -o tsv)" ]; then
+              az keyvault recover --name "$KV_NAME"
+            else
+              az keyvault create --name "$KV_NAME" --resource-group "$RG_NAME" --location "$LOCATION" --sku standard --retention-days 90 --enable-rbac-authorization true --public-network-access Disabled
+            fi
+          fi
           KV_ID=$(az keyvault show --name "$KV_NAME" --resource-group "$RG_NAME" --query id -o tsv)
 
           az network private-endpoint create \
@@ -230,7 +250,9 @@ jobs:
             --private-dns-zone "privatelink.vaultcore.azure.net" \
             --zone-name "privatelink.vaultcore.azure.net"
           
-          # Storage account
+      - name: Deploy Storage Account
+        if: inputs.action == 'deploy-prerequisites' && (inputs.resource == 'all' || inputs.resource == 'storage')
+        run: |
           # 1. Create the Storage Account (idempotent if it already exists)
           az storage account create \
             --name "$STORAGE_ACCOUNT_NAME" \
@@ -249,6 +271,8 @@ jobs:
             --resource-group "$RG_NAME" \
             --private-endpoint-network-policies Disabled
           
+          STORAGE_ID=$(az storage account show --name "$STORAGE_ACCOUNT_NAME" --resource-group "$RG_NAME" --query id -o tsv)
+
           # 4. Create the Blob Private Endpoint (if it doesn't already exist)
           if ! az network private-endpoint show --name "$PE_STORAGE_NAME" --resource-group "$RG_NAME" >/dev/null 2>&1; then
             az network private-endpoint create \
@@ -306,26 +330,35 @@ jobs:
             --role "Storage Blob Data Contributor" \
             --scope "$STORAGE_ID"
       
-          # Wait briefly for RBAC propagation on data-plane
-          sleep 30
-      
-          # 9. Create the blob container using Entra ID / OIDC auth
-          az storage container create \
+          # 9. Create the blob container through Azure Resource Manager
+          # (works from GitHub-hosted runners even with public access disabled)
+          az storage container-rm create \
             --name "tfstate" \
-            --account-name "$STORAGE_ACCOUNT_NAME" \
-            --auth-mode login
+            --storage-account "$STORAGE_ACCOUNT_NAME" \
+            --resource-group "$RG_NAME"
     
 
-      - name: destroy-pre-requisites
-        if: inputs.action == 'destroy-prerequisites'
+      - name: Destroy Key Vault
+        if: inputs.action == 'destroy-prerequisites' && (inputs.resource == 'all' || inputs.resource == 'keyvault')
         run: |
           # Delete Private Endpoint & DNS Zone
           az network private-endpoint delete --name "$PE_NAME" --resource-group "$RG_NAME"
           az network private-dns link vnet delete --resource-group "$RG_NAME" --zone-name "privatelink.vaultcore.azure.net" --name "${VNET_NAME}-link" --yes
           az network private-dns zone delete --resource-group "$RG_NAME" --name "privatelink.vaultcore.azure.net" --yes
 
-          # Delete Key Vault (Note: remains soft-deleted for 90 days due to purge protection)
+          # Delete Key Vault (remains soft-deleted for 90 days)
           az keyvault delete --name "$KV_NAME" --resource-group "$RG_NAME"
 
-          # Delete Container Registry
+      - name: Destroy Container Registry
+        if: inputs.action == 'destroy-prerequisites' && (inputs.resource == 'all' || inputs.resource == 'acr')
+        run: |
           az acr delete --name "$ACR_NAME" --resource-group "$RG_NAME" --yes
+
+      # Holds the Terraform state, so it is deleted only when selected explicitly (not with 'all')
+      - name: Destroy Storage Account
+        if: inputs.action == 'destroy-prerequisites' && inputs.resource == 'storage'
+        run: |
+          az network private-endpoint delete --name "$PE_STORAGE_NAME" --resource-group "$RG_NAME"
+          az network private-dns link vnet delete --resource-group "$RG_NAME" --zone-name "$DNS_ZONE" --name "${VNET_NAME}-blob-link" --yes
+          az network private-dns zone delete --resource-group "$RG_NAME" --name "$DNS_ZONE" --yes
+          az storage account delete --name "$STORAGE_ACCOUNT_NAME" --resource-group "$RG_NAME" --yes
