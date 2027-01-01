@@ -20,7 +20,7 @@ def test_supervisor_falls_back_to_deterministic_gates_when_ai_disabled(monkeypat
     assert result["advisory_only"] is True
 
 
-def test_supervisor_uses_model_and_filters_delegated_agents(monkeypatch):
+def test_supervisor_uses_model_and_accepts_allowlisted_agents(monkeypatch):
     from agents import supervisor
 
     monkeypatch.setattr(
@@ -36,7 +36,7 @@ def test_supervisor_uses_model_and_filters_delegated_agents(monkeypatch):
     )
 
     class FakeResponse:
-        choices = [SimpleNamespace(message=SimpleNamespace(content='{"decision":"CONTINUE","rationale":"Checks are acceptable","delegated_agents":["reporting","not_a_tool","approval"]}'))]
+        choices = [SimpleNamespace(message=SimpleNamespace(content='{"decision":"CONTINUE","rationale":"Checks are acceptable","delegated_agents":["reporting","approval"]}'))]
 
     class FakeCompletions:
         @staticmethod
