@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from api.models import DecisionRequest, StartWorkflowRequest, WorkflowResponse
+from api.models import DecisionRequest, RecurringScheduleRequest, StartWorkflowRequest, WorkflowResponse
 from api.security import current_identity, require_api_key
+from services.scheduled_upgrades import ScheduledUpgradeConflictError, ScheduledUpgradeNotFoundError, ScheduledUpgradeService
 from services.workflow_service import WorkflowConflictError, WorkflowNotFoundError, WorkflowService
 from tools.audit import read_audit
 from tools.logger import logger
@@ -10,6 +11,7 @@ from guardrails.policy import WorkflowPolicyViolation
 
 router = APIRouter()
 service = WorkflowService()
+schedule_service = ScheduledUpgradeService(workflow_service=service)
 
 @router.get('/me')
 def me(identity: dict = Depends(current_identity)):
@@ -34,6 +36,30 @@ def start(request: StartWorkflowRequest, actor: str = Depends(require_api_key)):
     except Exception as exc:
         logger.exception('Unable to start workflow')
         raise HTTPException(500, 'Unable to start workflow.') from exc
+
+
+@router.post('/scheduled-upgrades', status_code=201)
+def create_scheduled_upgrade(request: RecurringScheduleRequest, actor: str = Depends(require_api_key)):
+    try:
+        return schedule_service.create(request.model_dump(), actor)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get('/scheduled-upgrades')
+def list_scheduled_upgrades(limit: int = Query(default=100, ge=1, le=200), actor: str = Depends(require_api_key)):
+    return {'items': schedule_service.list(limit)}
+
+
+@router.delete('/scheduled-upgrades/{schedule_id}')
+def cancel_scheduled_upgrade(schedule_id: str, actor: str = Depends(require_api_key)):
+    try:
+        return schedule_service.cancel(schedule_id, actor)
+    except ScheduledUpgradeNotFoundError as exc:
+        raise HTTPException(404, 'Scheduled upgrade not found.') from exc
+    except ScheduledUpgradeConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
 
 @router.get('/workflows/{thread_id}', response_model=WorkflowResponse)
 def get(thread_id: str, actor: str = Depends(require_api_key)):
