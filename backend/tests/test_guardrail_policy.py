@@ -55,7 +55,8 @@ def test_real_upgrade_requires_explicit_feature_flag():
     ],
 )
 def test_configured_target_allowlists_reject_unapproved_targets(field, allowed, requested):
-    decision = evaluate_start_request(payload(**{field.removeprefix("allowed_"): requested}), settings(**{field: allowed}))
+    request_field = {"allowed_subscription_ids": "subscription_id", "allowed_resource_groups": "resource_group", "allowed_cluster_names": "cluster_name"}[field]
+    decision = evaluate_start_request(payload(**{request_field: requested}), settings(**{field: allowed}))
     assert decision.allowed is False
     assert "allowlist" in decision.reason
 
