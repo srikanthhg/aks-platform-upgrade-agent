@@ -33,6 +33,17 @@ def validation_node(state): return _safe('validation', _validation.run, state)
 def upgrade_node(state): return _safe('upgrade', _upgrade.run, state)
 
 
+def version_lifecycle_notification_node(state):
+    # Alert delivery is best-effort and must never block the upgrade workflow.
+    try:
+        result = _notification.send_version_lifecycle(dict(state))
+        logger.info('Kubernetes lifecycle notification sent=%s skipped=%s', result.get('sent'), result.get('skipped'))
+        return {'notifications': {**state.get('notifications', {}), 'version_lifecycle': result}}
+    except Exception as exc:
+        logger.error('Kubernetes lifecycle notification failed error_type=%s', type(exc).__name__)
+        return {'notifications': {**state.get('notifications', {}), 'version_lifecycle': {'sent': False, 'error': type(exc).__name__}}}
+
+
 def ai_advisor_node(state):
     try:
         result = _ai_advisor.assess(dict(state))
@@ -52,7 +63,7 @@ def supervisor_node(state):
         # Fail closed for the supervisor decision; deterministic gates still run
         # and a model outage must never trigger an upgrade.
         logger.error('Supervisor failed; stopping workflow error_type=%s', type(exc).__name__)
-        return {'supervisor': {'enabled': True, 'status': 'UNAVAILABLE', 'decision': 'STOP', 'rationale': 'Supervisor analysis unavailable; workflow stopped safely.', 'error': str(exc)[:1000], 'advisory_only': True}}
+        return {'supervisor': {'enabled': True, 'status': 'UNAVAILABLE', 'decision': 'STOP', 'rationale': 'Supervisor analysis unavailable; workflow stopped safely.', 'error': redact_text(str(exc))[:1000], 'advisory_only': True}}
 
 
 def pre_report_node(state):
