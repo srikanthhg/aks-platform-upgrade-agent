@@ -63,7 +63,7 @@ def supervisor_node(state):
         # Fail closed for the supervisor decision; deterministic gates still run
         # and a model outage must never trigger an upgrade.
         logger.error('Supervisor failed; stopping workflow error_type=%s', type(exc).__name__)
-        return {'supervisor': {'enabled': True, 'status': 'UNAVAILABLE', 'decision': 'STOP', 'rationale': 'Supervisor analysis unavailable; workflow stopped safely.', 'error': redact_text(str(exc))[:1000], 'advisory_only': True}}
+        return {'supervisor': {'enabled': True, 'status': 'UNAVAILABLE', 'decision': 'STOP', 'rationale': 'Supervisor analysis unavailable; workflow stopped safely.', 'error': str(exc)[:1000], 'advisory_only': True}}
 
 
 def pre_report_node(state):
