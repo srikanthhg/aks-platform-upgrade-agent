@@ -2,3 +2,4 @@ export type WorkflowResponse={thread_id:string;status:string;paused:boolean;next
 
 export type RecurringSchedulePayload = {resource_group:string;cluster_name:string;subscription_id?:string;target_version_policy:'latest'|'specific';target_version?:string;dry_run:boolean;max_surge:string;cron_expression:string;timezone_name:string};
 export type RecurringSchedule = {id:string;payload:RecurringSchedulePayload;cron_expression?:string|null;timezone_name:string;next_run_at:string;created_by:string;status:string;last_run_at?:string|null;last_workflow_thread_id?:string|null;error?:string|null;created_at:string;updated_at:string};
+export type RecurringScheduleRun = {id:string;scheduled_for:string;status:string;workflow_thread_id?:string|null;current_version?:string|null;target_version?:string|null;error?:string|null};
