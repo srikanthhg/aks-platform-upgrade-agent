@@ -323,7 +323,7 @@ variable "aks_default_node_pool_vm_size" {
 variable "aks_default_node_pool_node_count" {
   description = "Initial system node count."
   type        = number
-  default     = 2
+  default     = 1
 }
 variable "aks_default_node_pool_enable_auto_scaling" {
   description = "Enable system node pool autoscaling."

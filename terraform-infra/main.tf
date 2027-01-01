@@ -195,6 +195,7 @@ module "aks" {
   workload_identity_enabled                                               = var.aks_workload_identity_enabled
   azure_policy_enabled                                                    = var.aks_azure_policy_enabled
   tags                                                                    = var.aks_tags
+  additional_node_pools                                                   = var.additional_node_pools
 }
 
 resource "azurerm_role_assignment" "openai_user" {
