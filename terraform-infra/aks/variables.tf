@@ -102,18 +102,6 @@ variable "azure_rbac_enabled" {
   default     = true
 }
 
-variable "default_node_pool_max_pods" {
-  description = "Maximum pods per node."
-  type        = number
-  default     = 30
-}
-
-variable "default_node_pool_os_disk_size_gb" {
-  description = "OS disk size for system nodes."
-  type        = number
-  default     = 128
-}
-
 variable "default_node_pool_type" {
   description = "AKS node pool management type."
   type        = string

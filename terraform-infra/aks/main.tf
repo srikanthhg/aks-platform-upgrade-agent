@@ -23,8 +23,8 @@ resource "azurerm_kubernetes_cluster" "this" {
     min_count                   = local.default_pool.auto_scaling_enabled ? local.default_pool.min_count : null
     max_count                   = local.default_pool.auto_scaling_enabled ? local.default_pool.max_count : null
     node_labels                 = local.default_pool.node_labels
-    max_pods                    = var.default_node_pool_max_pods
-    os_disk_size_gb             = var.default_node_pool_os_disk_size_gb
+    max_pods                    = local.default_pool.node_pool_max_pods
+    os_disk_size_gb             = local.default_pool.node_pool_os_disk_size_gb
     type                        = var.default_node_pool_type
     vnet_subnet_id              = var.vnet_subnet_id
     temporary_name_for_rotation = var.temporary_name_for_rotation

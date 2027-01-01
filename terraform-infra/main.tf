@@ -177,8 +177,6 @@ module "aks" {
   azure_rbac_enabled                                                      = var.aks_azure_rbac_enabled
   azure_active_directory_role_based_access_control_admin_group_object_ids = var.aks_entra_admin_group_object_ids
   azure_active_directory_role_based_access_control_tenant_id              = var.aks_entra_tenant_id
-  default_node_pool_max_pods                                              = var.aks_default_node_pool_max_pods
-  default_node_pool_os_disk_size_gb                                       = var.aks_default_node_pool_os_disk_size_gb
   default_node_pool_type                                                  = var.aks_default_node_pool_type
   temporary_name_for_rotation                                             = var.aks_temporary_name_for_rotation
   network_plugin                                                          = var.aks_network_plugin

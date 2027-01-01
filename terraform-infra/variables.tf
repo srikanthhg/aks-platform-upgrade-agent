@@ -310,20 +310,15 @@ variable "aks_azure_rbac_enabled" {
   type        = bool
   default     = true
 }
-variable "aks_default_node_pool_max_pods" {
-  description = "Maximum pods per system node."
-  type        = number
-  default     = 60
-}
-variable "aks_default_node_pool_os_disk_size_gb" {
-  description = "System node OS disk size in GB."
-  type        = number
-  default     = 130
-}
 variable "aks_default_node_pool_type" {
   description = "AKS node pool management type."
   type        = string
   default     = "VirtualMachineScaleSets"
+}
+variable "default_pool_name" {
+  description = "Default pool name"
+  type        = string
+  default     = "system"
 }
 variable "aks_temporary_name_for_rotation" {
   description = "Temporary system node pool name for rotation."

@@ -157,12 +157,14 @@ aks_kubernetes_version = "1.35"
 default_pool_name = "system"
 node_pools = {
   system = {
-    mode                 = "System"
-    vm_size              = "Standard_D2ps_v6"
-    auto_scaling_enabled = true
-    node_count           = 1
-    min_count            = 1
-    max_count            = 3
+    mode                      = "System"
+    vm_size                   = "Standard_D2ps_v6"
+    auto_scaling_enabled      = true
+    node_count                = 1
+    min_count                 = 1
+    max_count                 = 3
+    node_pool_max_pods        = 60
+    node_pool_os_disk_size_gb = 130
   }
 
   userpool = {
@@ -172,6 +174,8 @@ node_pools = {
     node_count           = 1
     min_count            = 1
     max_count            = 3
+    node_pool_max_pods        = 60
+    node_pool_os_disk_size_gb = 130
   }
 }
 
