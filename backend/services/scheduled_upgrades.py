@@ -109,7 +109,7 @@ class ScheduledUpgradeService:
 
     def create(self, payload: dict[str, Any], actor: str) -> dict[str, Any]:
         expression = payload["cron_expression"].strip()
-        if not croniter.is_valid(expression):
+        if len(expression.split()) != 5 or not croniter.is_valid(expression):
             raise ValueError("cron_expression must be a valid five-field cron expression.")
         timezone_name = payload.get("timezone_name") or "UTC"
         now = datetime.now(timezone.utc)
