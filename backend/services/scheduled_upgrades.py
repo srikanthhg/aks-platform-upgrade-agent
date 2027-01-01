@@ -273,7 +273,7 @@ class ScheduledUpgradeService:
                        FROM scheduled_upgrade_runs r
                        JOIN scheduled_upgrades s ON s.id=r.schedule_id
                        WHERE r.status='CLAIMED' AND (r.lease_until IS NULL OR r.lease_until < %s)
-                         AND s.status='ACTIVE'
+                         AND s.status IN ('ACTIVE','PAUSED','CANCELLED')
                        ORDER BY r.scheduled_for
                        FOR UPDATE OF r SKIP LOCKED LIMIT 1""",
                     (now,),
