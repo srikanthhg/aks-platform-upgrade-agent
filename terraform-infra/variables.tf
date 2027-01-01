@@ -343,12 +343,12 @@ variable "aks_default_node_pool_max_count" {
 variable "aks_default_node_pool_max_pods" {
   description = "Maximum pods per system node."
   type        = number
-  default     = 30
+  default     = 60
 }
 variable "aks_default_node_pool_os_disk_size_gb" {
   description = "System node OS disk size in GB."
   type        = number
-  default     = 128
+  default     = 130
 }
 variable "aks_default_node_pool_type" {
   description = "AKS node pool management type."

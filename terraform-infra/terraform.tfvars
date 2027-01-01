@@ -151,6 +151,8 @@ aks_tags = {
   workload    = "aks-platform-upgrade-agent"
 }
 
+aks_kubernetes_version = "1.35"
+
 # data.tf variables
 postgres_virtual_network_name = "myRG-vnet"
 common_managed_identity_name  = "myManagedIdentity-eastus"

@@ -10,4 +10,5 @@ locals {
     type         = "SystemAssigned, UserAssigned"
     identity_ids = [ data.azurerm_user_assigned_identity.example.id ]
   }
+  user_assigned_managed_identity = data.azurerm_user_assigned_identity.example.id
 }
