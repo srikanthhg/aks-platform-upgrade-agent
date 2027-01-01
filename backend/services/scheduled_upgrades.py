@@ -173,7 +173,7 @@ class ScheduledUpgradeService:
                 if run:
                     conn.execute(
                         "UPDATE scheduled_upgrade_runs SET lease_until=%s, updated_at=now() WHERE id=%s",
-                        (now + timedelta(minutes=10), run["run_id"]),
+                        (now + timedelta(minutes=30), run["run_id"]),
                     )
                     return dict(run)
 
@@ -191,7 +191,7 @@ class ScheduledUpgradeService:
                 run_id = str(uuid4())
                 scheduled_for = schedule["next_run_at"]
                 following = next_cron_occurrence(
-                    schedule["cron_expression"], schedule["timezone_name"], scheduled_for
+                    schedule["cron_expression"], schedule["timezone_name"], now
                 )
                 conn.execute(
                     """INSERT INTO scheduled_upgrade_runs
