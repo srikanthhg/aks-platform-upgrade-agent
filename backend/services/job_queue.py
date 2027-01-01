@@ -45,6 +45,8 @@ class JobQueue:
             )
             # Safe additive migration for databases created before fencing tokens.
             c.execute("ALTER TABLE workflow_jobs ADD COLUMN IF NOT EXISTS lease_token text")
+            c.execute("ALTER TABLE workflow_jobs ADD COLUMN IF NOT EXISTS idempotency_key text")
+            c.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_workflow_jobs_idempotency ON workflow_jobs(idempotency_key) WHERE idempotency_key IS NOT NULL")
             c.execute(
                 "CREATE INDEX IF NOT EXISTS ix_workflow_jobs_claim "
                 "ON workflow_jobs(status,lease_until,created_at)"
@@ -63,6 +65,38 @@ class JobQueue:
             ).fetchone()
             c.commit()
             return int(row[0])
+
+
+    def find_by_idempotency_key(self, idempotency_key: str) -> dict[str, Any] | None:
+        with connect_db(self.database_url, row_factory=dict_row) as c:
+            row = c.execute(
+                "SELECT id, thread_id, job_type, status, payload FROM workflow_jobs WHERE idempotency_key=%s",
+                (idempotency_key,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def enqueue_idempotent(
+        self, thread_id: str, job_type: str, payload: dict[str, Any], idempotency_key: str
+    ) -> dict[str, Any]:
+        """Insert one workflow per scheduled occurrence, returning the existing job on retry."""
+        with connect_db(self.database_url, row_factory=dict_row) as c:
+            with c.transaction():
+                row = c.execute(
+                    """INSERT INTO workflow_jobs(thread_id,job_type,payload,idempotency_key)
+                       VALUES (%s,%s,%s::jsonb,%s)
+                       ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+                       RETURNING id, thread_id, job_type, status, payload""",
+                    (thread_id, job_type, json.dumps(payload, default=str), idempotency_key),
+                ).fetchone()
+                if row:
+                    return dict(row)
+                existing = c.execute(
+                    "SELECT id, thread_id, job_type, status, payload FROM workflow_jobs WHERE idempotency_key=%s",
+                    (idempotency_key,),
+                ).fetchone()
+                if not existing:
+                    raise RuntimeError("Unable to resolve workflow idempotency key after insert conflict.")
+                return dict(existing)
 
     def enqueue_decision(self, thread_id: str, payload: dict[str, Any]) -> int | None:
         """Queue an approve/reject job unless one is already pending."""

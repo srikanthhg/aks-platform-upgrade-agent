@@ -37,7 +37,7 @@ class WorkflowService:
     def _cluster_key(payload: dict[str, Any]) -> str:
         return f"{payload.get('subscription_id') or 'default'}:{payload['resource_group']}:{payload['cluster_name']}".lower()
 
-    def start(self, payload: dict[str, Any], actor: str) -> dict[str, Any]:
+    def start(self, payload: dict[str, Any], actor: str, idempotency_key: str | None = None) -> dict[str, Any]:
         # Reject unsafe requests before acquiring locks or placing work on the queue.
         from config import get_settings
         try:
@@ -56,11 +56,19 @@ class WorkflowService:
                 },
             )
             raise
+        if idempotency_key:
+            existing = self.queue.find_by_idempotency_key(idempotency_key)
+            if existing:
+                return self.get(existing["thread_id"])
         thread_id = str(uuid.uuid4())
         cluster_key = self._cluster_key(payload)
         try:
             self.lock_store.acquire(cluster_key, thread_id)
         except ClusterLockConflict as exc:
+            if idempotency_key:
+                existing = self.queue.find_by_idempotency_key(idempotency_key)
+                if existing:
+                    return self.get(existing["thread_id"])
             raise WorkflowConflictError(str(exc)) from exc
         state = {
             "cluster": {
@@ -77,15 +85,18 @@ class WorkflowService:
             },
             "reports": {},
             "notifications": {},
-            "workflow": {"status": "QUEUED", "current_step": "queued", "thread_id": thread_id},
+            "workflow": {"status": "QUEUED", "current_step": "queued", "thread_id": thread_id, "scheduled": bool(idempotency_key)},
             "error": None,
         }
         try:
-            self.queue.enqueue(
-                thread_id,
-                "start",
-                {"state": state, "actor": actor, "cluster_key": cluster_key},
-            )
+            job_payload = {"state": state, "actor": actor, "cluster_key": cluster_key}
+            if idempotency_key:
+                queued = self.queue.enqueue_idempotent(thread_id, "start", job_payload, idempotency_key)
+                if queued["thread_id"] != thread_id:
+                    self.lock_store.release(thread_id)
+                    return self.get(queued["thread_id"])
+            else:
+                self.queue.enqueue(thread_id, "start", job_payload)
             write_audit(
                 "workflow_queued",
                 actor=actor,

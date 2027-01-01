@@ -9,7 +9,8 @@ def is_version_greater(target:str,current:str)->bool:return normalize_version(ta
 def extract_allowed_versions(payload:dict)->set[str]:
     allowed=set()
     for upgrade in payload.get('controlPlaneProfile',{}).get('upgrades',[]) or []:
-        if upgrade.get('kubernetesVersion'):allowed.add(upgrade['kubernetesVersion'])
+        # Azure may include preview entries; they are not a production-supported target.
+        if upgrade.get('kubernetesVersion') and upgrade.get('isPreview') is not True:allowed.add(upgrade['kubernetesVersion'])
     return allowed
 def validate_target_version(current:str,target:str,upgrades:dict)->None:
     if not is_version_greater(target,current):raise ValueError('Target version must be greater than current version.')
