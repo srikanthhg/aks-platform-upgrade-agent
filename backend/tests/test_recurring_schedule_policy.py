@@ -159,3 +159,56 @@ def test_recurring_schedule_persists_pauses_resumes_and_cancels():
         with connect_db(autocommit=True) as connection:
             connection.execute("DELETE FROM scheduled_upgrade_runs WHERE schedule_id=%s", (created["id"],))
             connection.execute("DELETE FROM scheduled_upgrades WHERE id=%s", (created["id"],))
+
+
+def test_pr29_one_time_schema_is_migrated_and_due_row_remains_dispatchable(monkeypatch):
+    import services.scheduled_upgrades as module
+    from database import connect_db as original_connect_db
+    from uuid import uuid4
+
+    schema = f"test_schedule_migration_{uuid4().hex}"
+    with original_connect_db(autocommit=True) as connection:
+        connection.execute(f'CREATE SCHEMA "{schema}"')
+        connection.execute(f'SET search_path TO "{schema}"')
+        connection.execute("""
+            CREATE TABLE scheduled_upgrades (
+                id uuid PRIMARY KEY,
+                payload jsonb NOT NULL,
+                scheduled_at timestamptz NOT NULL,
+                timezone_name text NOT NULL,
+                created_by text NOT NULL,
+                status text NOT NULL DEFAULT 'SCHEDULED',
+                workflow_thread_id text,
+                error text,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                updated_at timestamptz NOT NULL DEFAULT now(),
+                dispatched_at timestamptz,
+                dispatch_lease_until timestamptz
+            )
+        """)
+        schedule_id = str(uuid4())
+        connection.execute(
+            """INSERT INTO scheduled_upgrades
+               (id, payload, scheduled_at, timezone_name, created_by)
+               VALUES (%s, %s::jsonb, now() - interval '1 minute', 'Asia/Kolkata', 'legacy-operator')""",
+            (schedule_id, '{"resource_group":"rg-old","cluster_name":"aks-old","target_version":"1.32.7","dry_run":true}'),
+        )
+
+    def isolated_connect(*args, **kwargs):
+        connection = original_connect_db(*args, **kwargs)
+        connection.execute(f'SET search_path TO "{schema}"')
+        return connection
+
+    monkeypatch.setattr(module, "connect_db", isolated_connect)
+    try:
+        service = ScheduledUpgradeService(workflow_service=object())
+        legacy = service.get(schedule_id)
+        assert legacy["status"] == "SCHEDULED"
+        assert legacy["cron_expression"] is None
+        claimed = service._claim_one()
+        assert claimed["legacy_one_time"] is True
+        assert claimed["schedule_id"] == schedule_id
+        assert claimed["payload"]["target_version"] == "1.32.7"
+    finally:
+        with original_connect_db(autocommit=True) as connection:
+            connection.execute(f'DROP SCHEMA "{schema}" CASCADE')
