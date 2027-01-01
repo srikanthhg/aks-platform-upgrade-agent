@@ -1,0 +1,281 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from typing import Any
+from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from croniter import croniter
+from psycopg.rows import dict_row
+
+from database import connect_db
+from services.workflow_service import WorkflowService
+from tools.audit import write_audit
+from tools.azure_cli import AzureCLI
+from upgrade.versioning import extract_allowed_versions, normalize_version, validate_target_version
+
+
+class ScheduledUpgradeNotFoundError(RuntimeError):
+    pass
+
+
+class ScheduledUpgradeConflictError(RuntimeError):
+    pass
+
+
+def next_cron_occurrence(expression: str, timezone_name: str, after: datetime) -> datetime:
+    """Return the next occurrence as UTC; cron is evaluated in the configured IANA zone."""
+    if not croniter.is_valid(expression):
+        raise ValueError("cron_expression must be a valid five-field cron expression.")
+    try:
+        zone = ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("timezone_name must be a valid IANA timezone, such as Asia/Kolkata.") from exc
+    local_after = after.astimezone(zone)
+    return croniter(expression, local_after).get_next(datetime).astimezone(timezone.utc)
+
+
+class ScheduledUpgradeService:
+    """Durable recurring scheduler. A cron tick queues a workflow; it never runs an AKS upgrade."""
+
+    def __init__(
+        self,
+        workflow_service: WorkflowService | None = None,
+        azure_cli_factory=AzureCLI,
+    ):
+        self.workflow_service = workflow_service or WorkflowService()
+        self.azure_cli_factory = azure_cli_factory
+        self._init()
+
+    def _init(self) -> None:
+        with connect_db(autocommit=True) as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS scheduled_upgrades (
+                    id uuid PRIMARY KEY,
+                    payload jsonb NOT NULL,
+                    cron_expression text NOT NULL,
+                    timezone_name text NOT NULL,
+                    next_run_at timestamptz NOT NULL,
+                    created_by text NOT NULL,
+                    status text NOT NULL DEFAULT 'ACTIVE',
+                    last_run_at timestamptz,
+                    last_workflow_thread_id text,
+                    error text,
+                    created_at timestamptz NOT NULL DEFAULT now(),
+                    updated_at timestamptz NOT NULL DEFAULT now()
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS scheduled_upgrade_runs (
+                    id uuid PRIMARY KEY,
+                    schedule_id uuid NOT NULL REFERENCES scheduled_upgrades(id),
+                    scheduled_for timestamptz NOT NULL,
+                    status text NOT NULL DEFAULT 'CLAIMED',
+                    lease_until timestamptz,
+                    workflow_thread_id text,
+                    target_version text,
+                    current_version text,
+                    error text,
+                    created_at timestamptz NOT NULL DEFAULT now(),
+                    updated_at timestamptz NOT NULL DEFAULT now(),
+                    UNIQUE(schedule_id, scheduled_for)
+                )
+            """)
+            conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_due ON scheduled_upgrades(status, next_run_at)")
+            conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrade_runs_recovery ON scheduled_upgrade_runs(status, lease_until)")
+
+    def create(self, payload: dict[str, Any], actor: str) -> dict[str, Any]:
+        expression = payload["cron_expression"].strip()
+        if not croniter.is_valid(expression):
+            raise ValueError("cron_expression must be a valid five-field cron expression.")
+        timezone_name = payload.get("timezone_name") or "UTC"
+        now = datetime.now(timezone.utc)
+        first_run = next_cron_occurrence(expression, timezone_name, now)
+        schedule_id = str(uuid4())
+        workflow_payload = {
+            key: value for key, value in payload.items()
+            if key not in {"cron_expression", "timezone_name"}
+        }
+        with connect_db() as conn:
+            conn.execute(
+                """INSERT INTO scheduled_upgrades
+                   (id, payload, cron_expression, timezone_name, next_run_at, created_by)
+                   VALUES (%s, %s::jsonb, %s, %s, %s, %s)""",
+                (schedule_id, json.dumps(workflow_payload, default=str), expression, timezone_name, first_run, actor),
+            )
+            conn.commit()
+        write_audit("scheduled_upgrade_created", actor, {
+            "schedule_id": schedule_id, "cron_expression": expression,
+            "timezone_name": timezone_name, "next_run_at": first_run.isoformat(),
+            "cluster_name": workflow_payload.get("cluster_name"),
+        })
+        return self.get(schedule_id)
+
+    def list(self, limit: int = 100) -> list[dict[str, Any]]:
+        with connect_db(row_factory=dict_row) as conn:
+            rows = conn.execute(
+                """SELECT id::text, payload, cron_expression, timezone_name, next_run_at,
+                          created_by, status, last_run_at, last_workflow_thread_id,
+                          error, created_at, updated_at
+                   FROM scheduled_upgrades ORDER BY next_run_at LIMIT %s""",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get(self, schedule_id: str) -> dict[str, Any]:
+        with connect_db(row_factory=dict_row) as conn:
+            row = conn.execute(
+                """SELECT id::text, payload, cron_expression, timezone_name, next_run_at,
+                          created_by, status, last_run_at, last_workflow_thread_id,
+                          error, created_at, updated_at
+                   FROM scheduled_upgrades WHERE id=%s""",
+                (schedule_id,),
+            ).fetchone()
+        if not row:
+            raise ScheduledUpgradeNotFoundError(schedule_id)
+        return dict(row)
+
+    def cancel(self, schedule_id: str, actor: str) -> dict[str, Any]:
+        with connect_db(autocommit=True, row_factory=dict_row) as conn:
+            row = conn.execute(
+                """UPDATE scheduled_upgrades SET status='CANCELLED', updated_at=now()
+                   WHERE id=%s AND status='ACTIVE'
+                   RETURNING id::text, payload, cron_expression, timezone_name, next_run_at,
+                             created_by, status, last_run_at, last_workflow_thread_id,
+                             error, created_at, updated_at""",
+                (schedule_id,),
+            ).fetchone()
+        if not row:
+            current = self.get(schedule_id)
+            raise ScheduledUpgradeConflictError(
+                f"Only ACTIVE schedules can be cancelled (current status: {current['status']})."
+            )
+        write_audit("scheduled_upgrade_cancelled", actor, {"schedule_id": schedule_id})
+        return dict(row)
+
+    def _claim_one(self) -> dict[str, Any] | None:
+        now = datetime.now(timezone.utc)
+        with connect_db(row_factory=dict_row) as conn:
+            with conn.transaction():
+                # Recover a dispatcher that died while processing a claimed occurrence.
+                run = conn.execute(
+                    """SELECT r.id::text AS run_id, r.schedule_id::text, r.scheduled_for,
+                              s.payload, s.created_by, s.cron_expression, s.timezone_name, s.status AS schedule_status
+                       FROM scheduled_upgrade_runs r
+                       JOIN scheduled_upgrades s ON s.id=r.schedule_id
+                       WHERE r.status='CLAIMED' AND (r.lease_until IS NULL OR r.lease_until < %s)
+                         AND s.status='ACTIVE'
+                       ORDER BY r.scheduled_for
+                       FOR UPDATE OF r SKIP LOCKED LIMIT 1""",
+                    (now,),
+                ).fetchone()
+                if run:
+                    conn.execute(
+                        "UPDATE scheduled_upgrade_runs SET lease_until=%s, updated_at=now() WHERE id=%s",
+                        (now + timedelta(minutes=10), run["run_id"]),
+                    )
+                    return dict(run)
+
+                schedule = conn.execute(
+                    """SELECT id::text AS schedule_id, payload, created_by, cron_expression,
+                              timezone_name, next_run_at
+                       FROM scheduled_upgrades
+                       WHERE status='ACTIVE' AND next_run_at <= %s
+                       ORDER BY next_run_at
+                       FOR UPDATE SKIP LOCKED LIMIT 1""",
+                    (now,),
+                ).fetchone()
+                if not schedule:
+                    return None
+                run_id = str(uuid4())
+                scheduled_for = schedule["next_run_at"]
+                following = next_cron_occurrence(
+                    schedule["cron_expression"], schedule["timezone_name"], scheduled_for
+                )
+                conn.execute(
+                    """INSERT INTO scheduled_upgrade_runs
+                       (id, schedule_id, scheduled_for, status, lease_until)
+                       VALUES (%s, %s, %s, 'CLAIMED', %s)""",
+                    (run_id, schedule["schedule_id"], scheduled_for, now + timedelta(minutes=10)),
+                )
+                conn.execute(
+                    """UPDATE scheduled_upgrades SET next_run_at=%s, last_run_at=%s,
+                       error=NULL, updated_at=now() WHERE id=%s""",
+                    (following, scheduled_for, schedule["schedule_id"]),
+                )
+                return {
+                    **dict(schedule), "run_id": run_id,
+                    "scheduled_for": scheduled_for, "schedule_status": "ACTIVE",
+                }
+
+    def dispatch_one_due(self) -> bool:
+        """Discover + validate Azure's offered versions, then enqueue the normal guarded workflow."""
+        occurrence = self._claim_one()
+        if not occurrence:
+            return False
+        run_id = occurrence["run_id"]
+        schedule_id = occurrence["schedule_id"]
+        try:
+            payload = dict(occurrence["payload"])
+            cli = self.azure_cli_factory(subscription_id=payload.get("subscription_id"))
+            details = cli.discover_cluster(payload["resource_group"], payload["cluster_name"])
+            current = details.get("kubernetesVersion")
+            if not current:
+                raise ValueError("Azure did not return the cluster's current Kubernetes version.")
+            upgrades = cli.get_available_upgrades(payload["resource_group"], payload["cluster_name"])
+            allowed = extract_allowed_versions(upgrades)
+            requested = payload.get("target_version")
+            if requested:
+                target = requested
+            elif payload.get("target_version_policy", "latest") == "latest":
+                newer = [version for version in allowed if normalize_version(version) > normalize_version(current)]
+                if not newer:
+                    self._finish_run(run_id, "NO_UPGRADE_AVAILABLE", current_version=current)
+                    return True
+                target = max(newer, key=normalize_version)
+            else:
+                raise ValueError("A target_version is required when target_version_policy is 'specific'.")
+            validate_target_version(current, target, upgrades)
+
+            # This only creates a queued workflow. The normal graph performs preflight validation
+            # and pauses at the existing authenticated approval interrupt for every real upgrade.
+            result = self.workflow_service.start(
+                {**payload, "target_version": target},
+                occurrence["created_by"],
+                idempotency_key=run_id,
+            )
+            self._finish_run(
+                run_id, "DISPATCHED", workflow_thread_id=result["thread_id"],
+                current_version=current, target_version=target,
+            )
+            with connect_db(autocommit=True) as conn:
+                conn.execute(
+                    "UPDATE scheduled_upgrades SET last_workflow_thread_id=%s, updated_at=now() WHERE id=%s",
+                    (result["thread_id"], schedule_id),
+                )
+            write_audit("scheduled_upgrade_workflow_created", occurrence["created_by"], {
+                "schedule_id": schedule_id, "run_id": run_id, "workflow_thread_id": result["thread_id"],
+                "current_version": current, "target_version": target,
+                "dry_run": payload.get("dry_run", True), "status": "QUEUED",
+            })
+        except Exception as exc:
+            self._finish_run(run_id, "FAILED", error=str(exc)[:4000])
+            write_audit("scheduled_upgrade_run_failed", occurrence["created_by"], {
+                "schedule_id": schedule_id, "run_id": run_id, "error_type": type(exc).__name__,
+                "error": str(exc)[:1000],
+            })
+        return True
+
+    @staticmethod
+    def _finish_run(
+        run_id: str, status: str, *, workflow_thread_id: str | None = None,
+        current_version: str | None = None, target_version: str | None = None, error: str | None = None,
+    ) -> None:
+        with connect_db(autocommit=True) as conn:
+            conn.execute(
+                """UPDATE scheduled_upgrade_runs SET status=%s, workflow_thread_id=%s,
+                   current_version=%s, target_version=%s, error=%s, lease_until=NULL, updated_at=now()
+                   WHERE id=%s AND status='CLAIMED'""",
+                (status, workflow_thread_id, current_version, target_version, error, run_id),
+            )
