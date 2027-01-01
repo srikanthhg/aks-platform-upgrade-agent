@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     ai_advisor_enabled: bool = True
 
     allow_real_upgrades: bool = False
+    # Comma-separated exact-match allowlists. Empty means that dimension is unrestricted.
+    allowed_subscription_ids: str = ""
+    allowed_resource_groups: str = ""
+    allowed_cluster_names: str = ""
     default_dry_run: bool = True
     teams_webhook_url: str | None = None
     teams_notifications_enabled: bool = False
