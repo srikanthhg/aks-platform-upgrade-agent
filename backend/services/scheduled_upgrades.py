@@ -6,6 +6,7 @@ from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import psycopg
 from croniter import croniter
 from psycopg.rows import dict_row
 
@@ -83,6 +84,12 @@ class ScheduledUpgradeService:
                 )
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_due ON scheduled_upgrades(status, next_run_at)")
+            conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS ux_scheduled_upgrades_cluster_active
+                ON scheduled_upgrades (
+                    lower(COALESCE(payload->>'subscription_id', 'default')),
+                    lower(payload->>'resource_group'),
+                    lower(payload->>'cluster_name')
+                ) WHERE status IN ('ACTIVE', 'PAUSED')""")
             conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrade_runs_recovery ON scheduled_upgrade_runs(status, lease_until)")
 
     def create(self, payload: dict[str, Any], actor: str) -> dict[str, Any]:
@@ -97,14 +104,19 @@ class ScheduledUpgradeService:
             key: value for key, value in payload.items()
             if key not in {"cron_expression", "timezone_name"}
         }
-        with connect_db() as conn:
-            conn.execute(
-                """INSERT INTO scheduled_upgrades
-                   (id, payload, cron_expression, timezone_name, next_run_at, created_by)
-                   VALUES (%s, %s::jsonb, %s, %s, %s, %s)""",
-                (schedule_id, json.dumps(workflow_payload, default=str), expression, timezone_name, first_run, actor),
-            )
-            conn.commit()
+        try:
+            with connect_db() as conn:
+                conn.execute(
+                    """INSERT INTO scheduled_upgrades
+                       (id, payload, cron_expression, timezone_name, next_run_at, created_by)
+                       VALUES (%s, %s::jsonb, %s, %s, %s, %s)""",
+                    (schedule_id, json.dumps(workflow_payload, default=str), expression, timezone_name, first_run, actor),
+                )
+                conn.commit()
+        except psycopg.errors.UniqueViolation as exc:
+            raise ScheduledUpgradeConflictError(
+                "An active or paused recurring schedule already exists for this AKS cluster."
+            ) from exc
         write_audit("scheduled_upgrade_created", actor, {
             "schedule_id": schedule_id, "cron_expression": expression,
             "timezone_name": timezone_name, "next_run_at": first_run.isoformat(),
