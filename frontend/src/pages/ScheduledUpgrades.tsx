@@ -32,7 +32,7 @@ export default function ScheduledUpgrades() {
   async function create() {
     setLoading(true); setError(''); setMessage('');
     try {
-      await api.createSchedule(form);
+      await api.createSchedule({ ...form, target_version: form.target_version_policy === 'specific' ? form.target_version : undefined });
       setMessage('Recurring schedule created. Each occurrence queues the guarded workflow and requires operator approval for a real upgrade.');
       await refresh();
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to create schedule.'); }
