@@ -24,7 +24,7 @@ def _safe(name: str, fn, state: AKSUpgradeState) -> dict[str, Any]:
         logger.info('Executing node %s', name)
         return fn(dict(state))
     except Exception as exc:
-        logger.exception('Node %s failed', name)
+        logger.error('Node %s failed error_type=%s', name, type(exc).__name__)
         return {'error': redact_text(str(exc)), 'workflow': {**state.get('workflow', {}), 'status': 'FAILED', 'current_step': name}}
 
 
@@ -39,7 +39,7 @@ def ai_advisor_node(state):
         logger.info('Azure OpenAI advisor status: %s', result.get('status'))
         return {'ai_advisor': result}
     except Exception as exc:
-        logger.exception('AI advisor failed; continuing without AI advice')
+        logger.error('AI advisor failed; continuing without AI advice error_type=%s', type(exc).__name__)
         return {'ai_advisor': {'enabled': True, 'status': 'UNAVAILABLE', 'summary': 'Azure OpenAI analysis failed. Continue using deterministic validation only.', 'error': redact_text(str(exc))[:1000], 'risks': [], 'recommendations': [], 'questions': [], 'advisory_only': True}}
 
 
@@ -51,7 +51,7 @@ def supervisor_node(state):
     except Exception as exc:
         # Fail closed for the supervisor decision; deterministic gates still run
         # and a model outage must never trigger an upgrade.
-        logger.exception('Supervisor failed; stopping workflow')
+        logger.error('Supervisor failed; stopping workflow error_type=%s', type(exc).__name__)
         return {'supervisor': {'enabled': True, 'status': 'UNAVAILABLE', 'decision': 'STOP', 'rationale': 'Supervisor analysis unavailable; workflow stopped safely.', 'error': str(exc)[:1000], 'advisory_only': True}}
 
 
@@ -86,6 +86,8 @@ def approval_node(state):
         'supervisor': state.get('supervisor', {}),
         'plan_hash': plan_hash,
     })
+    if not isinstance(response, dict):
+        raise PermissionError('Approval response must be a JSON object.')
     approved_value = response.get('approved', False)
     if not isinstance(approved_value, bool):
         raise PermissionError('Approval response must contain a boolean approved value.')
