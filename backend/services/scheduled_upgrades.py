@@ -96,9 +96,11 @@ class ScheduledUpgradeService:
             conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS dispatched_at timestamptz")
             conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS workflow_thread_id text")
             conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS last_workflow_thread_id text")
+            conn.execute("ALTER TABLE scheduled_upgrades ADD COLUMN IF NOT EXISTS last_run_at timestamptz")
             conn.execute("ALTER TABLE scheduled_upgrades ALTER COLUMN scheduled_at DROP NOT NULL")
             conn.execute("ALTER TABLE scheduled_upgrades ALTER COLUMN status SET DEFAULT 'ACTIVE'")
             conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_due ON scheduled_upgrades(status, next_run_at)")
+            conn.execute("CREATE INDEX IF NOT EXISTS ix_scheduled_upgrades_next_due ON scheduled_upgrades(status, next_run_at)")
             conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS ux_scheduled_upgrades_cluster_active
                 ON scheduled_upgrades (
                     lower(COALESCE(payload->>'subscription_id', 'default')),
@@ -244,10 +246,32 @@ class ScheduledUpgradeService:
         now = datetime.now(timezone.utc)
         with connect_db(row_factory=dict_row) as conn:
             with conn.transaction():
-                # Recover a dispatcher that died while processing a claimed occurrence.
+                # First drain legacy one-time schedules created by PR #29.
+                legacy = conn.execute(
+                    """SELECT id::text AS schedule_id, id::text AS run_id, payload, created_by,
+                              scheduled_at AS scheduled_for
+                       FROM scheduled_upgrades
+                       WHERE scheduled_at IS NOT NULL AND (
+                           (status='SCHEDULED' AND scheduled_at <= %s)
+                           OR (status='DISPATCHING' AND (dispatch_lease_until IS NULL OR dispatch_lease_until < %s))
+                       )
+                       ORDER BY scheduled_at
+                       FOR UPDATE SKIP LOCKED LIMIT 1""",
+                    (now, now),
+                ).fetchone()
+                if legacy:
+                    conn.execute(
+                        """UPDATE scheduled_upgrades SET status='DISPATCHING',
+                           dispatch_lease_until=%s, updated_at=now() WHERE id=%s""",
+                        (now + timedelta(minutes=30), legacy["schedule_id"]),
+                    )
+                    return {**dict(legacy), "legacy_one_time": True}
+
+                # Recover a recurring occurrence whose dispatcher lease expired.
                 run = conn.execute(
                     """SELECT r.id::text AS run_id, r.schedule_id::text, r.scheduled_for,
-                              s.payload, s.created_by, s.cron_expression, s.timezone_name, s.status AS schedule_status
+                              s.payload, s.created_by, s.cron_expression, s.timezone_name,
+                              s.status AS schedule_status
                        FROM scheduled_upgrade_runs r
                        JOIN scheduled_upgrades s ON s.id=r.schedule_id
                        WHERE r.status='CLAIMED' AND (r.lease_until IS NULL OR r.lease_until < %s)
@@ -276,6 +300,7 @@ class ScheduledUpgradeService:
                     return None
                 run_id = str(uuid4())
                 scheduled_for = schedule["next_run_at"]
+                # Coalesce missed ticks after downtime; never replay a backlog of upgrades.
                 following = next_cron_occurrence(
                     schedule["cron_expression"], schedule["timezone_name"], now
                 )
@@ -283,7 +308,7 @@ class ScheduledUpgradeService:
                     """INSERT INTO scheduled_upgrade_runs
                        (id, schedule_id, scheduled_for, status, lease_until)
                        VALUES (%s, %s, %s, 'CLAIMED', %s)""",
-                    (run_id, schedule["schedule_id"], scheduled_for, now + timedelta(minutes=10)),
+                    (run_id, schedule["schedule_id"], scheduled_for, now + timedelta(minutes=30)),
                 )
                 conn.execute(
                     """UPDATE scheduled_upgrades SET next_run_at=%s, last_run_at=%s,
@@ -293,6 +318,7 @@ class ScheduledUpgradeService:
                 return {
                     **dict(schedule), "run_id": run_id,
                     "scheduled_for": scheduled_for, "schedule_status": "ACTIVE",
+                    "legacy_one_time": False,
                 }
 
     def dispatch_one_due(self) -> bool:
