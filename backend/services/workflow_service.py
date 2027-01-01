@@ -7,6 +7,7 @@ from typing import Any
 from langgraph.types import Command
 
 from graph.approval import approval_plan_hash
+from guardrails.policy import enforce_start_request
 from graph.runtime import graph_mutex
 from graph.workflow import aks_upgrade_graph
 from services.job_queue import JobQueue
@@ -37,6 +38,24 @@ class WorkflowService:
         return f"{payload.get('subscription_id') or 'default'}:{payload['resource_group']}:{payload['cluster_name']}".lower()
 
     def start(self, payload: dict[str, Any], actor: str) -> dict[str, Any]:
+        # Reject unsafe requests before acquiring locks or placing work on the queue.
+        from config import get_settings
+        try:
+            enforce_start_request(payload, get_settings())
+        except PermissionError as exc:
+            write_audit(
+                "workflow_policy_denied",
+                actor=actor,
+                details={
+                    "resource_group": payload.get("resource_group"),
+                    "cluster_name": payload.get("cluster_name"),
+                    "subscription_id": payload.get("subscription_id"),
+                    "dry_run": payload.get("dry_run", True),
+                    "reason": str(exc),
+                    "status": "DENIED",
+                },
+            )
+            raise
         thread_id = str(uuid.uuid4())
         cluster_key = self._cluster_key(payload)
         try:
