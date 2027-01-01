@@ -46,6 +46,16 @@ export default function ScheduledUpgrades() {
     finally { setLoading(false); }
   }
 
+  async function changeStatus(id: string, action: 'pause' | 'resume') {
+    setLoading(true); setError('');
+    try {
+      if (action === 'pause') await api.pauseSchedule(id);
+      else await api.resumeSchedule(id);
+      await refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update schedule.'); }
+    finally { setLoading(false); }
+  }
+
   const update = (key: keyof RecurringSchedulePayload, value: string | boolean) => setForm(current => ({ ...current, [key]: value }));
 
   return (
@@ -92,7 +102,9 @@ export default function ScheduledUpgrades() {
                 </Box>
                 <Stack alignItems="flex-end" spacing={1}>
                   <Chip size="small" label={item.status} color={item.status === 'ACTIVE' ? 'success' : 'default'} />
-                  {item.status === 'ACTIVE' && <Button size="small" color="error" onClick={() => void cancel(item.id)} disabled={loading}>Cancel</Button>}
+                  {item.status === 'ACTIVE' && <Button size="small" onClick={() => void changeStatus(item.id, 'pause')} disabled={loading}>Pause</Button>}
+                  {item.status === 'PAUSED' && <Button size="small" onClick={() => void changeStatus(item.id, 'resume')} disabled={loading}>Resume</Button>}
+                  {['ACTIVE', 'PAUSED'].includes(item.status) && <Button size="small" color="error" onClick={() => void cancel(item.id)} disabled={loading}>Cancel</Button>}
                 </Stack>
               </Stack>
               <Divider sx={{ mt: 2 }} />
