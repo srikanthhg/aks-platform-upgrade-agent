@@ -153,6 +153,28 @@ aks_tags = {
 
 aks_kubernetes_version = "1.35"
 
+# AKS node pools. default_pool_name selects the cluster's default_node_pool.
+default_pool_name = "system"
+node_pools = {
+  system = {
+    mode                 = "System"
+    vm_size              = "Standard_D2ps_v6"
+    auto_scaling_enabled = true
+    node_count           = 1
+    min_count            = 1
+    max_count            = 3
+  }
+
+  userpool = {
+    mode                 = "User"
+    vm_size              = "Standard_D2s_v5"
+    auto_scaling_enabled = true
+    node_count           = 1
+    min_count            = 1
+    max_count            = 3
+  }
+}
+
 # data.tf variables
 postgres_virtual_network_name = "myRG-vnet"
 common_managed_identity_name  = "myManagedIdentity-eastus"

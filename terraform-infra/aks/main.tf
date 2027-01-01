@@ -16,12 +16,13 @@ resource "azurerm_kubernetes_cluster" "this" {
   }
 
   default_node_pool {
-    name                        = var.default_node_pool_name
-    vm_size                     = var.default_node_pool_vm_size
-    node_count                  = var.default_node_pool_node_count
-    auto_scaling_enabled        = var.default_node_pool_enable_auto_scaling
-    min_count                   = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_min_count : null
-    max_count                   = var.default_node_pool_enable_auto_scaling ? var.default_node_pool_max_count : null
+    name                        = var.default_pool_name
+    vm_size                     = local.default_pool.vm_size
+    node_count                  = local.default_pool.node_count
+    auto_scaling_enabled        = local.default_pool.auto_scaling_enabled
+    min_count                   = local.default_pool.auto_scaling_enabled ? local.default_pool.min_count : null
+    max_count                   = local.default_pool.auto_scaling_enabled ? local.default_pool.max_count : null
+    node_labels                 = local.default_pool.node_labels
     max_pods                    = var.default_node_pool_max_pods
     os_disk_size_gb             = var.default_node_pool_os_disk_size_gb
     type                        = var.default_node_pool_type
@@ -61,15 +62,20 @@ resource "azurerm_kubernetes_cluster" "this" {
 
   lifecycle {
     precondition {
-      condition = !var.default_node_pool_enable_auto_scaling || (
-        var.default_node_pool_min_count <= var.default_node_pool_node_count &&
-        var.default_node_pool_node_count <= var.default_node_pool_max_count
+      condition     = local.default_pool.mode == "System"
+      error_message = "The default node pool must have mode System."
+    }
+
+    precondition {
+      condition = !local.default_pool.auto_scaling_enabled || (
+        local.default_pool.min_count <= local.default_pool.node_count &&
+        local.default_pool.node_count <= local.default_pool.max_count
       )
       error_message = "When autoscaling is enabled, node_count must be between min_count and max_count."
     }
 
     precondition {
-      condition     = !var.default_node_pool_enable_auto_scaling || var.default_node_pool_type == "VirtualMachineScaleSets"
+      condition     = !local.default_pool.auto_scaling_enabled || var.default_node_pool_type == "VirtualMachineScaleSets"
       error_message = "AKS autoscaling requires the default node pool type to be VirtualMachineScaleSets."
     }
 

@@ -1,5 +1,5 @@
-variable "additional_node_pools" {
-  description = "Extra node pools. The map key is the pool name; mode is System or User."
+variable "node_pools" {
+  description = "All node pools. The map key is the pool name; mode is System or User."
   type = map(object({
     mode                 = optional(string, "User")
     vm_size              = string
@@ -10,16 +10,25 @@ variable "additional_node_pools" {
     node_labels          = optional(map(string), {})
     node_taints          = optional(list(string), [])
   }))
-  default = {}
 
   validation {
-    condition     = alltrue([for p in values(var.additional_node_pools) : contains(["System", "User"], p.mode)])
+    condition     = alltrue([for p in values(var.node_pools) : contains(["System", "User"], p.mode)])
     error_message = "mode must be System or User."
   }
 }
 
+variable "default_pool_name" {
+  description = "Key in node_pools that becomes the cluster's default_node_pool."
+  type        = string
+}
+
+locals {
+  default_pool = var.node_pools[var.default_pool_name]
+}
+
+# Every pool except the default one
 resource "azurerm_kubernetes_cluster_node_pool" "additional" {
-  for_each = var.additional_node_pools
+  for_each = { for name, pool in var.node_pools : name => pool if name != var.default_pool_name }
 
   name                  = each.key
   kubernetes_cluster_id = azurerm_kubernetes_cluster.this.id

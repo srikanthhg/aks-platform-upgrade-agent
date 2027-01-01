@@ -177,12 +177,6 @@ module "aks" {
   azure_rbac_enabled                                                      = var.aks_azure_rbac_enabled
   azure_active_directory_role_based_access_control_admin_group_object_ids = var.aks_entra_admin_group_object_ids
   azure_active_directory_role_based_access_control_tenant_id              = var.aks_entra_tenant_id
-  default_node_pool_name                                                  = var.aks_default_node_pool_name
-  default_node_pool_vm_size                                               = var.aks_default_node_pool_vm_size
-  default_node_pool_node_count                                            = var.aks_default_node_pool_node_count
-  default_node_pool_enable_auto_scaling                                   = var.aks_default_node_pool_enable_auto_scaling
-  default_node_pool_min_count                                             = var.aks_default_node_pool_min_count
-  default_node_pool_max_count                                             = var.aks_default_node_pool_max_count
   default_node_pool_max_pods                                              = var.aks_default_node_pool_max_pods
   default_node_pool_os_disk_size_gb                                       = var.aks_default_node_pool_os_disk_size_gb
   default_node_pool_type                                                  = var.aks_default_node_pool_type
@@ -195,7 +189,8 @@ module "aks" {
   workload_identity_enabled                                               = var.aks_workload_identity_enabled
   azure_policy_enabled                                                    = var.aks_azure_policy_enabled
   tags                                                                    = var.aks_tags
-  additional_node_pools                                                   = var.additional_node_pools
+  node_pools                                                              = var.node_pools
+  default_pool_name                                                       = var.default_pool_name
 }
 
 resource "azurerm_role_assignment" "openai_user" {

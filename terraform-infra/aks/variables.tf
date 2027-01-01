@@ -102,42 +102,6 @@ variable "azure_rbac_enabled" {
   default     = true
 }
 
-variable "default_node_pool_name" {
-  description = "Name of the system node pool."
-  type        = string
-  default     = "system"
-}
-
-variable "default_node_pool_vm_size" {
-  description = "VM size for the system node pool."
-  type        = string
-  default     = "Standard_D2s_v5"
-}
-
-variable "default_node_pool_node_count" {
-  description = "Initial node count for the system node pool."
-  type        = number
-  default     = 2
-}
-
-variable "default_node_pool_enable_auto_scaling" {
-  description = "Enable cluster autoscaler on the system node pool."
-  type        = bool
-  default     = true
-}
-
-variable "default_node_pool_min_count" {
-  description = "Minimum autoscaled system node count."
-  type        = number
-  default     = 2
-}
-
-variable "default_node_pool_max_count" {
-  description = "Maximum autoscaled system node count."
-  type        = number
-  default     = 5
-}
-
 variable "default_node_pool_max_pods" {
   description = "Maximum pods per node."
   type        = number

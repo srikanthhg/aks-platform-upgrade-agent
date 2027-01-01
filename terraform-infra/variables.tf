@@ -310,36 +310,6 @@ variable "aks_azure_rbac_enabled" {
   type        = bool
   default     = true
 }
-variable "aks_default_node_pool_name" {
-  description = "System node pool name."
-  type        = string
-  default     = "system"
-}
-variable "aks_default_node_pool_vm_size" {
-  description = "System node pool VM size."
-  type        = string
-  default     = "Standard_D2ps_v6"
-}
-variable "aks_default_node_pool_node_count" {
-  description = "Initial system node count."
-  type        = number
-  default     = 1
-}
-variable "aks_default_node_pool_enable_auto_scaling" {
-  description = "Enable system node pool autoscaling."
-  type        = bool
-  default     = true
-}
-variable "aks_default_node_pool_min_count" {
-  description = "Minimum system node count."
-  type        = number
-  default     = 1
-}
-variable "aks_default_node_pool_max_count" {
-  description = "Maximum system node count."
-  type        = number
-  default     = 3
-}
 variable "aks_default_node_pool_max_pods" {
   description = "Maximum pods per system node."
   type        = number
