@@ -315,11 +315,6 @@ variable "aks_default_node_pool_type" {
   type        = string
   default     = "VirtualMachineScaleSets"
 }
-variable "default_pool_name" {
-  description = "Default pool name"
-  type        = string
-  default     = "system"
-}
 variable "aks_temporary_name_for_rotation" {
   description = "Temporary system node pool name for rotation."
   type        = string
