@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-ro
 import { Dashboard as DashboardIcon, Logout, Terminal } from '@mui/icons-material';
 import Dashboard from './pages/Dashboard';
 import Workflow from './pages/Workflow';
+import ScheduledUpgrades from './pages/ScheduledUpgrades';
 
 function Shell() {
   const { instance } = useMsal();
@@ -22,12 +23,14 @@ function Shell() {
             <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: '.16em', fontSize: 9 }}>AUTONOMOUS CLOUD OPERATIONS</Typography>
           </Box>
           <Button size="small" startIcon={<DashboardIcon />} color={location.pathname === '/' ? 'primary' : 'inherit'} onClick={() => navigate('/')}>Dashboard</Button>
+          <Button size="small" color={location.pathname === '/scheduled-upgrades' ? 'primary' : 'inherit'} onClick={() => navigate('/scheduled-upgrades')} sx={{ mr: 1 }}>Schedules</Button>
           <Button size="small" startIcon={<Logout />} color="inherit" onClick={() => instance.logoutRedirect()} sx={{ ml: { xs: .5, sm: 1 } }}>Sign out</Button>
         </Toolbar>
       </AppBar>
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/workflows/:id" element={<Workflow />} />
+        <Route path="/scheduled-upgrades" element={<ScheduledUpgrades />} />
       </Routes>
       <Container maxWidth="xl" sx={{ py: 3 }}>
         <Typography variant="caption" color="text.disabled" sx={{ letterSpacing: '.12em' }}>AKS PLATFORM UPGRADE AGENT · SECURE OPERATIONS</Typography>
