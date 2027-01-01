@@ -66,7 +66,6 @@ class ScheduledUpgradeService:
                     created_by text NOT NULL,
                     status text NOT NULL DEFAULT 'ACTIVE',
                     last_run_at timestamptz,
-                    last_workflow_thread_id text,
                     error text,
                     created_at timestamptz NOT NULL DEFAULT now(),
                     updated_at timestamptz NOT NULL DEFAULT now()
@@ -155,8 +154,8 @@ class ScheduledUpgradeService:
     def get(self, schedule_id: str) -> dict[str, Any]:
         with connect_db(row_factory=dict_row) as conn:
             row = conn.execute(
-                """SELECT id::text, payload, cron_expression, timezone_name, next_run_at,
-                          created_by, status, last_run_at, last_workflow_thread_id,
+                """SELECT id::text, payload, cron_expression, timezone_name, COALESCE(next_run_at, scheduled_at) AS next_run_at,
+                          created_by, status, last_run_at, COALESCE(last_workflow_thread_id, workflow_thread_id) AS last_workflow_thread_id,
                           error, created_at, updated_at
                    FROM scheduled_upgrades WHERE id=%s""",
                 (schedule_id,),
