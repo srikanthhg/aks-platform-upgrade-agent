@@ -303,15 +303,23 @@ jobs:
               --registration-enabled false
           fi
           
-          # 6. Register the Private Endpoint IP in the Private DNS Zone
-          if ! az network private-endpoint dns-zone-group show --endpoint-name "$PE_STORAGE_NAME" --name "default" --resource-group "$RG_NAME" >/dev/null 2>&1; then
-            az network private-endpoint dns-zone-group create \
-              --endpoint-name "$PE_STORAGE_NAME" \
-              --resource-group "$RG_NAME" \
-              --name "default" \
-              --private-dns-zone "$DNS_ZONE" \
-              --zone-name "blob"
-          fi
+          # 6. Rebuild the DNS zone group, which creates the A record
+          az network private-endpoint dns-zone-group delete \
+            --endpoint-name "$PE_STORAGE_NAME" --name "default" --resource-group "$RG_NAME" || true
+
+          az network private-endpoint dns-zone-group create \
+            --endpoint-name "$PE_STORAGE_NAME" \
+            --resource-group "$RG_NAME" \
+            --name "default" \
+            --private-dns-zone "$DNS_ZONE" \
+            --zone-name "blob"
+
+          # Fail the step if the A record is missing
+          IP=$(az network private-dns record-set a show \
+            --resource-group "$RG_NAME" --zone-name "$DNS_ZONE" --name "$STORAGE_ACCOUNT_NAME" \
+            --query "aRecords[0].ipv4Address" -o tsv)
+          echo "A record: $STORAGE_ACCOUNT_NAME -> $IP"
+          [ -n "$IP" ]
       
           # 7. Get the Storage Account resource ID & current OIDC Service Principal Object ID
           STORAGE_ID=$(az storage account show \
