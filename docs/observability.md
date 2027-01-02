@@ -24,6 +24,12 @@ Only low-cardinality route templates and status values are used as metric dimens
 - `GET /ready`: PostgreSQL readiness check; returns a generic 503 on failure and logs the exception server-side.
 - `GET /diagnostics`: non-secret runtime capability summary. Requires the same authentication as the workflow API.
 
+## Kubernetes version lifecycle alerts
+
+Every workflow discovery checks the installed Kubernetes minor version against the upstream lifecycle catalog at `https://endoflife.date/api/kubernetes.json`. The catalog is cached in each process for six hours. Versions within 90 days of the catalog EOL date are marked `ENDING_SOON`; versions past that date are marked `EOL`. The existing Teams notifier sends an alert for those two states when Teams notifications are enabled. `SUPPORTED` and `UNKNOWN` states do not send alerts. Catalog/network errors produce `UNKNOWN` and never block discovery or an upgrade.
+
+**Scope limitation:** this is an upstream Kubernetes lifecycle signal, not a Microsoft AKS support-plan determination. AKS support can vary by Azure region and support plan; operators must confirm the cluster's exact support status against Microsoft's AKS release/support documentation before acting. This workflow-triggered check is not a continuous fleet monitor; a workflow must run for a cluster to be checked.
+
 ## Azure configuration
 
 Set `APPLICATIONINSIGHTS_CONNECTION_STRING` on both API and worker Container Apps to enable Azure Monitor export. Use separate app identities and least-privilege access to monitoring resources. No instrumentation key, credential, or connection string is committed to source control.
@@ -41,4 +47,4 @@ Agree and baseline these before enforcing alerts: API availability, API p95 late
 
 ## Safety boundaries
 
-Observability is read-only. It does not change approvals, queue leases, operation-ledger decisions, or upgrade policy. Real AKS upgrades remain disabled by default. Terraform owns Azure resource provisioning; this PR changes application code and documentation only.
+Version lifecycle alerts are advisory only and do not change upgrade policy, approvals, queue leases, or operation-ledger decisions. Real AKS upgrades remain disabled by default. Terraform owns Azure resource provisioning; this PR changes application code and documentation only.
