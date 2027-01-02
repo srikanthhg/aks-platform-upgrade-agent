@@ -111,7 +111,6 @@ variable "default_node_pool_type" {
     error_message = "default_node_pool_type must be VirtualMachineScaleSets or AvailabilitySet."
   }
 }
-
 variable "temporary_name_for_rotation" {
   description = "Temporary node pool name used by Azure during node pool rotation."
   type        = string
