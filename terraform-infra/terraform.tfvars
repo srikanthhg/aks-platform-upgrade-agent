@@ -166,8 +166,27 @@ node_pools = {
     node_pool_max_pods        = 60
     node_pool_os_disk_size_gb = 130
   }
-
+  system2 = {
+    mode                      = "System"
+    vm_size                   = "Standard_D2ps_v6"
+    auto_scaling_enabled      = true
+    node_count                = 1
+    min_count                 = 1
+    max_count                 = 3
+    node_pool_max_pods        = 60
+    node_pool_os_disk_size_gb = 130
+  }
   userpool = {
+    mode                 = "User"
+    vm_size              = "Standard_B2pls_v2"
+    auto_scaling_enabled = true
+    node_count           = 1
+    min_count            = 1
+    max_count            = 3
+    node_pool_max_pods        = 60
+    node_pool_os_disk_size_gb = 130
+  }
+  userpool2 = {
     mode                 = "User"
     vm_size              = "Standard_B2pls_v2"
     auto_scaling_enabled = true
