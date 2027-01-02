@@ -169,7 +169,7 @@ node_pools = {
 
   userpool = {
     mode                 = "User"
-    vm_size              = "Standard_B2as_v2"
+    vm_size              = "Standard_B2pls_v2"
     auto_scaling_enabled = true
     node_count           = 1
     min_count            = 1
